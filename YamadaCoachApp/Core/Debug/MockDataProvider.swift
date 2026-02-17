@@ -1,0 +1,606 @@
+import Foundation
+
+/// Provides realistic mock data for UI development and Claude Code verification.
+///
+/// Activated via launch argument `--mock-data`. All screens display
+/// representative content without requiring a running backend.
+#if DEBUG
+enum MockDataProvider {
+
+    // MARK: - HomeState
+
+    static var homeState: HomeState {
+        HomeState(
+            schemaVersion: "3.0",
+            userId: "mock_user_001",
+            locale: "US",
+            timezone: "America/New_York",
+            dateLocal: todayISO,
+            coachingMaturityPhase: "active_coaching",
+            trustStage: "building",
+            greeting: Greeting(
+                text: "Good morning, Alex! Ready for a great day?",
+                timeContext: "morning",
+                specialContext: nil
+            ),
+            todayFocusCard: FocusCard(
+                cardType: "coach_feedback",
+                priority: 1,
+                content: [
+                    "text": .string("You've been consistent with your protein intake this week. That's building a strong foundation for your goals."),
+                    "tone": .string("warm_encouraging")
+                ],
+                actions: [
+                    CardAction(label: "Thanks!", eventType: "feedback_acknowledged", style: "primary"),
+                    CardAction(label: "Tell me more", eventType: "feedback_detail_requested", style: "secondary")
+                ]
+            ),
+            activeHabits: [
+                ActiveHabit(
+                    habitId: "H001",
+                    title: "Drink water with breakfast",
+                    description: "Start your day hydrated — before coffee",
+                    status: "active",
+                    completedToday: true,
+                    progress: HabitProgress(current: 5, target: 7)
+                ),
+                ActiveHabit(
+                    habitId: "H002",
+                    title: "Add one vegetable to lunch",
+                    description: "Any vegetable counts — even a side salad",
+                    status: "active",
+                    completedToday: false,
+                    progress: HabitProgress(current: 3, target: 7)
+                ),
+                ActiveHabit(
+                    habitId: "H003",
+                    title: "10-minute walk after dinner",
+                    description: "A gentle walk to aid digestion",
+                    status: "active",
+                    completedToday: false,
+                    progress: HabitProgress(current: 4, target: 7)
+                )
+            ],
+            bookend: Bookend(
+                type: "morning",
+                highlightText: "Yesterday you logged 3 meals and completed 2 habits. Solid work!",
+                tomorrowTip: nil,
+                focusText: "Today's focus: Try adding that extra vegetable at lunch."
+            ),
+            identityReinforcement: IdentityReinforcement(
+                enabled: true,
+                currentIdentity: "someone who makes healthy choices",
+                phase: "introduction"
+            ),
+            proactiveSuggestion: ProactiveSuggestion(
+                type: "meal_prep",
+                confidenceLevel: "medium",
+                explanation: "Based on your pattern, you tend to skip lunch prep on Wednesdays.",
+                text: "Want to plan a quick lunch for tomorrow?"
+            ),
+            evidence: Evidence(
+                sourceIds: ["SRC-001"],
+                displayLayer: "hint",
+                hintText: "Based on Harvard T.H. Chan School research",
+                primarySource: EvidenceSource(
+                    sourceId: "SRC-001",
+                    institution: "Harvard T.H. Chan School of Public Health",
+                    institutionShort: "Harvard",
+                    claimSummary: "The Healthy Eating Plate emphasizes vegetables, whole grains, healthy protein, and healthy fats.",
+                    evidenceLevel: "strong",
+                    sourceUrl: "https://www.hsph.harvard.edu/nutritionsource/healthy-eating-plate/"
+                )
+            ),
+            onboardingState: OnboardingState(
+                currentStep: nil,
+                totalSteps: 7,
+                completed: true
+            ),
+            planState: PlanState(
+                planVersion: 1,
+                focusTag: "nutrition_basics",
+                activePrimaryTodoInstanceId: "TODO-001"
+            ),
+            todos: TodoBundle(
+                primary: TodoItem(
+                    todoInstanceId: "TODO-001",
+                    title: "Log your lunch",
+                    instruction: "Take a photo or describe what you ate",
+                    status: "active",
+                    type: "meal_log"
+                ),
+                secondary: [
+                    TodoItem(
+                        todoInstanceId: "TODO-002",
+                        title: "Check in with your coach",
+                        instruction: "Share how you're feeling about your progress",
+                        status: "pending",
+                        type: "check_in"
+                    )
+                ],
+                suggestions: nil
+            ),
+            rewards: RewardWallet(
+                points: 340,
+                badges: [
+                    Badge(badgeId: "B001", name: "First Week Complete", earnedAt: "2026-02-10T10:00:00Z"),
+                    Badge(badgeId: "B002", name: "Hydration Hero", earnedAt: "2026-02-14T08:30:00Z")
+                ],
+                streaks: StreakInfo(current: 5, longest: 5, unit: "days")
+            ),
+            signals: nil,
+            coachResponse: CoachResponse(
+                schemaVersion: "3.0",
+                exposureId: "EXP-mock-001",
+                message: CoachMessage(
+                    tone: "warm",
+                    blocks: [
+                        MessageBlock(kind: "text", text: "Hey Alex! I noticed you've been really consistent this week. That's exactly the kind of momentum that builds lasting habits.")
+                    ]
+                ),
+                ask: nil,
+                quickReplies: [
+                    QuickReply(label: "Tell me more", value: "more_detail"),
+                    QuickReply(label: "What should I focus on?", value: "next_focus")
+                ],
+                citations: [
+                    Citation(snippetId: "SNP-001", source: "Harvard Nutrition Source", url: "https://nutritionsource.hsph.harvard.edu/")
+                ],
+                safety: SafetyInfo(level: "normal", disclaimer: nil)
+            ),
+            stateMeta: StateMeta(
+                generatedAt: ISO8601DateFormatter().string(from: Date()),
+                cache: CacheInfo(status: "miss", ttlSeconds: 300),
+                performance: PerformanceInfo(latencyMs: 45, llmLatencyMs: 0)
+            )
+        )
+    }
+
+    // MARK: - Chat History
+
+    static var chatHistory: [ChatHistoryMessage] {
+        [
+            ChatHistoryMessage(
+                messageId: "MSG-001",
+                role: "coach",
+                content: "Welcome back, Alex! How did dinner go last night?",
+                messageType: "text",
+                exposureId: "EXP-001",
+                createdAt: yesterday(hours: 18, minutes: 30)
+            ),
+            ChatHistoryMessage(
+                messageId: "MSG-002",
+                role: "user",
+                content: "It was good! I tried making grilled salmon with roasted vegetables.",
+                messageType: "text",
+                exposureId: nil,
+                createdAt: yesterday(hours: 18, minutes: 31)
+            ),
+            ChatHistoryMessage(
+                messageId: "MSG-003",
+                role: "coach",
+                content: "That sounds delicious and really nutritious! Salmon is an excellent source of omega-3 fatty acids, and pairing it with vegetables is a great balanced approach. 🐟",
+                messageType: "text",
+                exposureId: "EXP-002",
+                createdAt: yesterday(hours: 18, minutes: 31)
+            ),
+            ChatHistoryMessage(
+                messageId: "MSG-004",
+                role: "user",
+                content: "Thanks! I'm trying to cook more at home.",
+                messageType: "text",
+                exposureId: nil,
+                createdAt: yesterday(hours: 18, minutes: 32)
+            ),
+            ChatHistoryMessage(
+                messageId: "MSG-005",
+                role: "coach",
+                content: "That's a wonderful goal. Home cooking gives you so much more control over ingredients and portions. Research from Harvard shows that people who cook at home tend to consume fewer calories overall. Would you like some quick recipe ideas for this week?",
+                messageType: "text",
+                exposureId: "EXP-003",
+                createdAt: yesterday(hours: 18, minutes: 33)
+            ),
+            ChatHistoryMessage(
+                messageId: "MSG-006",
+                role: "coach",
+                content: "Good morning, Alex! Ready to tackle today? You're on a 5-day streak — let's keep that going! 💪",
+                messageType: "text",
+                exposureId: "EXP-004",
+                createdAt: today(hours: 8, minutes: 0)
+            )
+        ]
+    }
+
+    // MARK: - Onboarding State (incomplete)
+
+    static var onboardingIncomplete: HomeState {
+        let state = homeState
+        return HomeState(
+            schemaVersion: state.schemaVersion,
+            userId: state.userId,
+            locale: state.locale,
+            timezone: state.timezone,
+            dateLocal: state.dateLocal,
+            coachingMaturityPhase: "onboarding",
+            trustStage: "exploring",
+            greeting: Greeting(text: "Welcome!", timeContext: "morning", specialContext: "first_visit"),
+            todayFocusCard: nil,
+            activeHabits: nil,
+            bookend: nil,
+            identityReinforcement: nil,
+            proactiveSuggestion: nil,
+            evidence: nil,
+            onboardingState: OnboardingState(currentStep: 1, totalSteps: 7, completed: false),
+            planState: nil,
+            todos: nil,
+            rewards: nil,
+            signals: nil,
+            coachResponse: nil,
+            stateMeta: state.stateMeta
+        )
+    }
+
+    // MARK: - Celebration mock
+
+    static var celebrationHomeState: HomeState {
+        HomeState(
+            schemaVersion: "3.0",
+            userId: "mock_user_001",
+            locale: "US",
+            timezone: "America/New_York",
+            dateLocal: todayISO,
+            coachingMaturityPhase: "active_coaching",
+            trustStage: "established",
+            greeting: Greeting(
+                text: "What an incredible milestone, Alex!",
+                timeContext: "anytime",
+                specialContext: "celebration"
+            ),
+            todayFocusCard: FocusCard(
+                cardType: "celebration",
+                priority: 0,
+                content: [
+                    "text": .string("You just completed your first full week! 7 days of building healthier habits. You're proving that you're someone who follows through."),
+                    "celebration_tier": .string("grand"),
+                    "milestone": .string("first_week_complete")
+                ],
+                actions: [
+                    CardAction(label: "Share my achievement", eventType: "celebration_shared", style: "primary"),
+                    CardAction(label: "Keep going!", eventType: "celebration_acknowledged", style: "secondary")
+                ]
+            ),
+            activeHabits: MockDataProvider.homeState.activeHabits,
+            bookend: nil,
+            identityReinforcement: IdentityReinforcement(
+                enabled: true,
+                currentIdentity: "someone who follows through on commitments",
+                phase: "reinforcement"
+            ),
+            proactiveSuggestion: nil,
+            evidence: nil,
+            onboardingState: OnboardingState(currentStep: nil, totalSteps: 7, completed: true),
+            planState: nil,
+            todos: nil,
+            rewards: RewardWallet(
+                points: 500,
+                badges: [
+                    Badge(badgeId: "B001", name: "First Week Complete", earnedAt: todayISO),
+                    Badge(badgeId: "B002", name: "Hydration Hero", earnedAt: "2026-02-14T08:30:00Z"),
+                    Badge(badgeId: "B003", name: "Consistency Champion", earnedAt: todayISO)
+                ],
+                streaks: StreakInfo(current: 7, longest: 7, unit: "days")
+            ),
+            signals: nil,
+            coachResponse: nil,
+            stateMeta: StateMeta(
+                generatedAt: ISO8601DateFormatter().string(from: Date()),
+                cache: CacheInfo(status: "miss", ttlSeconds: 300),
+                performance: PerformanceInfo(latencyMs: 30, llmLatencyMs: 0)
+            )
+        )
+    }
+
+    // MARK: - Evening Bookend
+
+    static var eveningHomeState: HomeState {
+        HomeState(
+            schemaVersion: "3.0",
+            userId: "mock_user_001",
+            locale: "US",
+            timezone: "America/New_York",
+            dateLocal: todayISO,
+            coachingMaturityPhase: "active_coaching",
+            trustStage: "building",
+            greeting: Greeting(
+                text: "Great job today, Alex!",
+                timeContext: "evening",
+                specialContext: nil
+            ),
+            todayFocusCard: FocusCard(
+                cardType: "habit",
+                priority: 1,
+                content: [
+                    "text": .string("You completed 2 out of 3 habits today. That's progress!"),
+                    "completed_count": .int(2),
+                    "total_count": .int(3)
+                ],
+                actions: nil
+            ),
+            activeHabits: [
+                ActiveHabit(habitId: "H001", title: "Drink water with breakfast", description: nil, status: "active", completedToday: true, progress: HabitProgress(current: 6, target: 7)),
+                ActiveHabit(habitId: "H002", title: "Add one vegetable to lunch", description: nil, status: "active", completedToday: true, progress: HabitProgress(current: 4, target: 7)),
+                ActiveHabit(habitId: "H003", title: "10-minute walk after dinner", description: nil, status: "active", completedToday: false, progress: HabitProgress(current: 4, target: 7))
+            ],
+            bookend: Bookend(
+                type: "evening",
+                highlightText: "Today: 3 meals logged, 2 habits done, 340 points earned.",
+                tomorrowTip: "Tomorrow, try fitting in that post-dinner walk — even 5 minutes counts.",
+                focusText: "Rest well tonight. You're building something great."
+            ),
+            identityReinforcement: nil,
+            proactiveSuggestion: nil,
+            evidence: nil,
+            onboardingState: OnboardingState(currentStep: nil, totalSteps: 7, completed: true),
+            planState: nil,
+            todos: nil,
+            rewards: RewardWallet(points: 340, badges: nil, streaks: StreakInfo(current: 5, longest: 5, unit: "days")),
+            signals: nil,
+            coachResponse: nil,
+            stateMeta: StateMeta(
+                generatedAt: ISO8601DateFormatter().string(from: Date()),
+                cache: CacheInfo(status: "miss", ttlSeconds: 300),
+                performance: PerformanceInfo(latencyMs: 35, llmLatencyMs: 0)
+            )
+        )
+    }
+
+    // MARK: - Journey
+
+    static var todaySnapshot: TodaySnapshot {
+        TodaySnapshot(
+            mealsLogged: 2,
+            mealsTarget: 3,
+            habitsCompleted: 2,
+            habitsTotal: 3,
+            coachNote: "Great protein choices today! Keep it up.",
+            caloriesConsumed: 1450,
+            caloriesTarget: 1800,
+            macros: MacroSummary(
+                proteinG: 85,
+                fatG: 45,
+                carbsG: 160,
+                proteinTarget: 120,
+                fatTarget: 60,
+                carbsTarget: 225
+            )
+        )
+    }
+
+    static var weeklyTrends: WeeklyTrends {
+        WeeklyTrends(
+            days: [
+                DayStatus(dayLabel: "Mon", logged: true, habitsCompleted: true, isToday: false),
+                DayStatus(dayLabel: "Tue", logged: true, habitsCompleted: true, isToday: false),
+                DayStatus(dayLabel: "Wed", logged: true, habitsCompleted: false, isToday: false),
+                DayStatus(dayLabel: "Thu", logged: false, habitsCompleted: false, isToday: false),
+                DayStatus(dayLabel: "Fri", logged: nil, habitsCompleted: nil, isToday: true),
+                DayStatus(dayLabel: "Sat", logged: nil, habitsCompleted: nil, isToday: false),
+                DayStatus(dayLabel: "Sun", logged: nil, habitsCompleted: nil, isToday: false),
+            ],
+            weeklyWin: "3-day veggie streak!",
+            weeklyTip: "Fish hasn't appeared this week — try it once?",
+            weightTrend: WeightTrend(direction: "down", changeLbs: -0.5, periodDays: 7),
+            streakCurrent: 5
+        )
+    }
+
+    static var myStory: MyStory {
+        MyStory(
+            chapters: [
+                StoryChapter(
+                    chapterId: "CH-004",
+                    weekNumber: 4,
+                    title: "The Breakthrough",
+                    narrative: "You started planning your dinners in advance — a sign of real mastery. Your protein consistency has been remarkable.",
+                    isCurrentWeek: true
+                ),
+                StoryChapter(
+                    chapterId: "CH-003",
+                    weekNumber: 3,
+                    title: "Finding Your Rhythm",
+                    narrative: "This week you found a lunch routine that works. Three days of home-cooked meals was a turning point.",
+                    isCurrentWeek: false
+                ),
+                StoryChapter(
+                    chapterId: "CH-002",
+                    weekNumber: 2,
+                    title: "Building Momentum",
+                    narrative: "You logged consistently and started adding vegetables to lunch. Small changes, big impact.",
+                    isCurrentWeek: false
+                ),
+                StoryChapter(
+                    chapterId: "CH-001",
+                    weekNumber: 1,
+                    title: "The Beginning",
+                    narrative: "Your journey started with curiosity and openness. You completed your first full week of logging.",
+                    isCurrentWeek: false
+                ),
+            ],
+            milestones: [
+                Milestone(milestoneId: "MS-001", title: "First Log", description: "Completed your first meal log", achievedAt: "2026-02-10", isAchieved: true, progressCurrent: nil, progressTarget: nil),
+                Milestone(milestoneId: "MS-002", title: "3-Day Streak", description: "Logged 3 days in a row", achievedAt: "2026-02-12", isAchieved: true, progressCurrent: nil, progressTarget: nil),
+                Milestone(milestoneId: "MS-003", title: "7-Day Streak", description: "A full week of consistency!", achievedAt: "2026-02-16", isAchieved: true, progressCurrent: nil, progressTarget: nil),
+                Milestone(milestoneId: "MS-004", title: "30-Day Consistency", description: "30 days of building healthier habits", achievedAt: nil, isAchieved: false, progressCurrent: 22, progressTarget: 30),
+            ],
+            totalDaysActive: 22
+        )
+    }
+
+    // MARK: - Coach Memory
+
+    static var coachMemory: CoachMemory {
+        CoachMemory(
+            items: [
+                CoachMemoryItem(memoryId: "MEM-001", category: "preference", content: "Prefers morning workouts over evening", learnedAt: "2026-02-11", source: "chat conversation"),
+                CoachMemoryItem(memoryId: "MEM-002", category: "dietary", content: "Trying to eat more protein at lunch", learnedAt: "2026-02-12", source: "meal log pattern"),
+                CoachMemoryItem(memoryId: "MEM-003", category: "goal", content: "Wants to lose 10 lbs by April", learnedAt: "2026-02-10", source: "onboarding"),
+                CoachMemoryItem(memoryId: "MEM-004", category: "schedule", content: "Usually eats lunch between 12-1pm", learnedAt: "2026-02-14", source: "meal log pattern"),
+                CoachMemoryItem(memoryId: "MEM-005", category: "preference", content: "Dislikes being told to count calories precisely", learnedAt: "2026-02-13", source: "chat conversation"),
+            ],
+            lastUpdated: "2026-02-17T10:00:00Z"
+        )
+    }
+
+    // MARK: - Meal Analysis
+
+    static var mealAnalysisResponse: MealAnalysisResponse {
+        MealAnalysisResponse(
+            analysisId: "MOCK-MEAL-001",
+            inputType: "image",
+            mealTitle: "Grilled Chicken with Salad",
+            totalDishes: 2,
+            totalIngredients: 4,
+            processingTimeSeconds: 12.5,
+            dishes: [
+                DishResult(
+                    dishName: "Grilled Chicken Breast",
+                    ingredients: [
+                        IngredientResult(
+                            ingredientName: "Chicken breast, grilled",
+                            vlmQuery: "grilled chicken breast",
+                            matchedDbDescription: "Chicken, broilers or fryers, breast, meat only, grilled",
+                            weightG: 150,
+                            nutritionPer100G: NutritionInfo(calories: 165, protein: 31, fat: 3.6, carbs: 0, fiber: 0, sugar: 0, sodium: 74),
+                            calculatedNutrition: NutritionInfo(calories: 248, protein: 46.5, fat: 5.4, carbs: 0, fiber: 0, sugar: 0, sodium: 111),
+                            sourceDb: "usda_fndds",
+                            fdcId: "167782",
+                            calculationNotes: ["Scaled from 100g base using factor 1.5"]
+                        )
+                    ],
+                    totalNutrition: NutritionInfo(calories: 248, protein: 46.5, fat: 5.4, carbs: 0, fiber: 0, sugar: 0, sodium: 111),
+                    calculationMetadata: CalculationMetadata(ingredientCount: 1, totalWeightG: 150, calculationMethod: "weight_based_scaling")
+                ),
+                DishResult(
+                    dishName: "Garden Salad",
+                    ingredients: [
+                        IngredientResult(
+                            ingredientName: "Mixed greens",
+                            vlmQuery: "mixed salad greens",
+                            matchedDbDescription: "Lettuce, green leaf, raw",
+                            weightG: 100,
+                            nutritionPer100G: NutritionInfo(calories: 15, protein: 1.4, fat: 0.2, carbs: 2.9, fiber: 1.3, sugar: 0.8, sodium: 28),
+                            calculatedNutrition: NutritionInfo(calories: 15, protein: 1.4, fat: 0.2, carbs: 2.9, fiber: 1.3, sugar: 0.8, sodium: 28),
+                            sourceDb: "usda_fndds",
+                            fdcId: "169247",
+                            calculationNotes: nil
+                        ),
+                        IngredientResult(
+                            ingredientName: "Cherry tomatoes",
+                            vlmQuery: "cherry tomatoes",
+                            matchedDbDescription: "Tomatoes, red, ripe, raw",
+                            weightG: 50,
+                            nutritionPer100G: NutritionInfo(calories: 18, protein: 0.9, fat: 0.2, carbs: 3.9, fiber: 1.2, sugar: 2.6, sodium: 5),
+                            calculatedNutrition: NutritionInfo(calories: 9, protein: 0.45, fat: 0.1, carbs: 1.95, fiber: 0.6, sugar: 1.3, sodium: 2.5),
+                            sourceDb: "usda_fndds",
+                            fdcId: "170457",
+                            calculationNotes: nil
+                        ),
+                        IngredientResult(
+                            ingredientName: "Olive oil dressing",
+                            vlmQuery: "olive oil dressing",
+                            matchedDbDescription: "Oil, olive, salad or cooking",
+                            weightG: 15,
+                            nutritionPer100G: NutritionInfo(calories: 884, protein: 0, fat: 100, carbs: 0, fiber: 0, sugar: 0, sodium: 2),
+                            calculatedNutrition: NutritionInfo(calories: 133, protein: 0, fat: 15, carbs: 0, fiber: 0, sugar: 0, sodium: 0.3),
+                            sourceDb: "usda_fndds",
+                            fdcId: "171413",
+                            calculationNotes: nil
+                        )
+                    ],
+                    totalNutrition: NutritionInfo(calories: 157, protein: 1.85, fat: 15.3, carbs: 4.85, fiber: 1.9, sugar: 2.1, sodium: 30.8),
+                    calculationMetadata: CalculationMetadata(ingredientCount: 3, totalWeightG: 165, calculationMethod: "weight_based_scaling")
+                )
+            ],
+            totalNutrition: NutritionInfo(calories: 405, protein: 48.35, fat: 20.7, carbs: 4.85, fiber: 1.9, sugar: 2.1, sodium: 141.8),
+            aiModelUsed: "Qwen/Qwen2-VL-72B-Instruct",
+            matchRatePercent: 100,
+            transcript: nil,
+            warnings: []
+        )
+    }
+
+    static var foodSearchResults: [FoodSearchResult] {
+        [
+            FoodSearchResult(
+                fdcId: "167782",
+                description: "Chicken, broilers or fryers, breast, meat only, grilled",
+                mainName: "Chicken breast",
+                descriptors: "grilled",
+                source: "survey",
+                score: 0.95,
+                nutritionPer100G: NutritionInfo(calories: 165, protein: 31, fat: 3.6, carbs: 0, fiber: 0, sugar: 0, sodium: 74),
+                availableUnits: [
+                    FoodUnit(name: "g", abbreviation: "g", gramsPerUnit: 1.0, originalDescription: "gram", isBaseUnit: true),
+                    FoodUnit(name: "oz", abbreviation: "oz", gramsPerUnit: 28.35, originalDescription: "ounce", isBaseUnit: false),
+                ]
+            ),
+            FoodSearchResult(
+                fdcId: "174608",
+                description: "Rice, white, long-grain, regular, cooked",
+                mainName: "White rice",
+                descriptors: "cooked",
+                source: "survey",
+                score: 0.88,
+                nutritionPer100G: NutritionInfo(calories: 130, protein: 2.7, fat: 0.3, carbs: 28, fiber: 0.4, sugar: 0, sodium: 1),
+                availableUnits: [
+                    FoodUnit(name: "g", abbreviation: "g", gramsPerUnit: 1.0, originalDescription: "gram", isBaseUnit: true),
+                    FoodUnit(name: "cup", abbreviation: "cup", gramsPerUnit: 186.0, originalDescription: "1 cup, cooked", isBaseUnit: false),
+                ]
+            ),
+            FoodSearchResult(
+                fdcId: "170457",
+                description: "Tomatoes, red, ripe, raw",
+                mainName: "Tomatoes",
+                descriptors: "raw",
+                source: "foundation",
+                score: 0.82,
+                nutritionPer100G: NutritionInfo(calories: 18, protein: 0.9, fat: 0.2, carbs: 3.9, fiber: 1.2, sugar: 2.6, sodium: 5),
+                availableUnits: nil
+            ),
+            FoodSearchResult(
+                fdcId: "171413",
+                description: "Oil, olive, salad or cooking",
+                mainName: "Olive oil",
+                descriptors: "salad or cooking",
+                source: "foundation",
+                score: 0.78,
+                nutritionPer100G: NutritionInfo(calories: 884, protein: 0, fat: 100, carbs: 0, fiber: 0, sugar: 0, sodium: 2),
+                availableUnits: nil
+            ),
+        ]
+    }
+
+    // MARK: - Helpers
+
+    private static var todayISO: String {
+        ISO8601DateFormatter().string(from: Date())
+    }
+
+    private static func yesterday(hours: Int, minutes: Int) -> String {
+        let cal = Calendar.current
+        var comps = cal.dateComponents([.year, .month, .day], from: Date())
+        comps.day! -= 1
+        comps.hour = hours
+        comps.minute = minutes
+        return ISO8601DateFormatter().string(from: cal.date(from: comps)!)
+    }
+
+    private static func today(hours: Int, minutes: Int) -> String {
+        let cal = Calendar.current
+        var comps = cal.dateComponents([.year, .month, .day], from: Date())
+        comps.hour = hours
+        comps.minute = minutes
+        return ISO8601DateFormatter().string(from: cal.date(from: comps)!)
+    }
+}
+#endif

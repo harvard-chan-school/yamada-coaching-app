@@ -1,0 +1,60 @@
+{
+  "permissions": {
+    "allow": [
+      "Read",
+      "Write",
+      "Edit",
+      "Glob",
+      "Grep",
+      "Bash(xcodegen *)",
+      "Bash(./scripts/build.sh *)",
+      "Bash(./scripts/sim.sh *)",
+      "Bash(xcrun simctl *)",
+      "Bash(swift *)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git branch*)",
+      "Bash(ls *)",
+      "Bash(mkdir *)",
+      "Bash(cat *)",
+      "Bash(head *)",
+      "Bash(tail *)",
+      "Bash(wc *)",
+      "Bash(rm /Users/odasoya/yamada_coaching_app/Tests/*)"
+    ],
+    "deny": [
+      "Bash(git push*)",
+      "Bash(git commit*)",
+      "Bash(git merge*)",
+      "Bash(git checkout*)",
+      "Bash(git reset*)",
+      "Bash(rm -rf*)",
+      "Bash(sudo *)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "osascript -e 'display notification \"Claude Code タスク完了\" with title \"Yamada Frontend\" sound name \"Glass\"'"
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "osascript -e 'display notification \"Claude Code: 入力待ち\" with title \"Yamada Frontend\" sound name \"Ping\"'"
+          }
+        ]
+      }
+    ]
+  }
+}

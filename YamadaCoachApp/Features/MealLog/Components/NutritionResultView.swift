@@ -1,0 +1,208 @@
+import SwiftUI
+
+/// Displays meal analysis results as a dish-by-dish accordion.
+///
+/// Per SSOT §6.2: shows meal title, total nutrition summary,
+/// and expandable dish cards with ingredient details.
+struct NutritionResultView: View {
+    let response: MealAnalysisResponse
+    let onConfirm: () -> Void
+    let onRetry: () -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: YamadaTheme.Spacing.md) {
+
+                // Header
+                if let title = response.mealTitle {
+                    Text(title)
+                        .font(.title2.weight(.semibold))
+                        .padding(.horizontal, YamadaTheme.Spacing.screenPadding)
+                }
+
+                // Total nutrition card
+                if let total = response.totalNutrition {
+                    NutritionSummaryCard(nutrition: total)
+                        .padding(.horizontal, YamadaTheme.Spacing.screenPadding)
+                }
+
+                // Dish accordion
+                if let dishes = response.dishes {
+                    VStack(spacing: YamadaTheme.Spacing.sm) {
+                        Text("Dishes (\(dishes.count))")
+                            .font(.headline)
+                            .padding(.horizontal, YamadaTheme.Spacing.screenPadding)
+
+                        ForEach(dishes) { dish in
+                            DishAccordionCard(dish: dish)
+                                .padding(.horizontal, YamadaTheme.Spacing.screenPadding)
+                        }
+                    }
+                }
+
+                // Warnings
+                if let warnings = response.warnings, !warnings.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ForEach(warnings, id: \.self) { warning in
+                            Label(warning, systemImage: "exclamationmark.triangle")
+                                .font(.caption)
+                                .foregroundStyle(.orange)
+                        }
+                    }
+                    .padding(.horizontal, YamadaTheme.Spacing.screenPadding)
+                }
+
+                // Action buttons
+                VStack(spacing: YamadaTheme.Spacing.sm) {
+                    Button(action: onConfirm) {
+                        Text("Looks good!")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .frame(minHeight: YamadaTheme.minTouchTarget)
+                    }
+                    .buttonStyle(.borderedProminent)
+
+                    Button(action: onRetry) {
+                        Text("Try again")
+                            .frame(maxWidth: .infinity)
+                            .frame(minHeight: YamadaTheme.minTouchTarget)
+                    }
+                    .buttonStyle(.bordered)
+                }
+                .padding(.horizontal, YamadaTheme.Spacing.screenPadding)
+                .padding(.bottom, YamadaTheme.Spacing.lg)
+            }
+            .padding(.top, YamadaTheme.Spacing.md)
+        }
+    }
+}
+
+// MARK: - Nutrition Summary Card
+
+/// Compact macro nutrition display: calories, protein, fat, carbs.
+struct NutritionSummaryCard: View {
+    let nutrition: NutritionInfo
+
+    var body: some View {
+        VStack(spacing: YamadaTheme.Spacing.sm) {
+            // Calories — hero number
+            Text("\(Int(nutrition.calories ?? 0))")
+                .font(.system(size: 44, weight: .bold, design: .rounded))
+                .foregroundStyle(.primary)
+            Text("calories")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            // PFC row
+            HStack(spacing: YamadaTheme.Spacing.lg) {
+                MacroColumn(label: "Protein", value: nutrition.protein ?? 0, unit: "g", color: .blue)
+                MacroColumn(label: "Fat", value: nutrition.fat ?? 0, unit: "g", color: .orange)
+                MacroColumn(label: "Carbs", value: nutrition.carbs ?? 0, unit: "g", color: .green)
+            }
+        }
+        .padding(YamadaTheme.Spacing.cardPadding)
+        .frame(maxWidth: .infinity)
+        .background(Color(.secondarySystemGroupedBackground))
+        .clipShape(RoundedRectangle(cornerRadius: YamadaTheme.CornerRadius.card))
+    }
+}
+
+private struct MacroColumn: View {
+    let label: String
+    let value: Double
+    let unit: String
+    let color: Color
+
+    var body: some View {
+        VStack(spacing: 2) {
+            Text(String(format: "%.1f", value))
+                .font(.headline)
+                .foregroundStyle(color)
+            Text("\(unit) \(label.lowercased())")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+// MARK: - Dish Accordion Card
+
+/// Expandable card showing a single dish with ingredient breakdown.
+struct DishAccordionCard: View {
+    let dish: DishResult
+    @State private var isExpanded = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            // Header — always visible
+            Button {
+                withAnimation(YamadaTheme.Animation.standard) {
+                    isExpanded.toggle()
+                }
+            } label: {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(dish.dishName)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(.primary)
+                        if let cal = dish.totalNutrition?.calories {
+                            Text("\(Int(cal)) cal")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                }
+                .padding(YamadaTheme.Spacing.cardPadding)
+                .frame(minHeight: YamadaTheme.minTouchTarget)
+            }
+            .buttonStyle(.plain)
+
+            // Ingredients — expanded
+            if isExpanded, let ingredients = dish.ingredients {
+                Divider()
+                    .padding(.horizontal, YamadaTheme.Spacing.cardPadding)
+
+                VStack(alignment: .leading, spacing: YamadaTheme.Spacing.sm) {
+                    ForEach(ingredients) { ingredient in
+                        IngredientRow(ingredient: ingredient)
+                    }
+                }
+                .padding(YamadaTheme.Spacing.cardPadding)
+            }
+        }
+        .background(Color(.secondarySystemGroupedBackground))
+        .clipShape(RoundedRectangle(cornerRadius: YamadaTheme.CornerRadius.medium))
+    }
+}
+
+// MARK: - Ingredient Row
+
+private struct IngredientRow: View {
+    let ingredient: IngredientResult
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(ingredient.ingredientName)
+                    .font(.caption)
+                    .foregroundStyle(.primary)
+                if let weight = ingredient.weightG {
+                    Text("\(Int(weight))g")
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                }
+            }
+            Spacer()
+            if let cal = ingredient.calculatedNutrition?.calories {
+                Text("\(Int(cal)) cal")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
