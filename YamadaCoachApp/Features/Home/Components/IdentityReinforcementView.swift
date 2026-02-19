@@ -9,13 +9,14 @@ struct IdentityReinforcementView: View {
 
     var body: some View {
         if identity.enabled == true, let phrase = identity.currentIdentity {
+            let displayText = phrase.hasPrefix("You're ") ? phrase : "You're \(phrase)"
             HStack(spacing: 10) {
                 Image(systemName: "person.fill.checkmark")
                     .foregroundStyle(.mint)
                     .font(.title3)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("You're \(phrase)")
+                    Text(displayText)
                         .font(.subheadline.weight(.medium))
                     if let phase = identity.phase {
                         Text(phaseLabel(phase))
@@ -28,7 +29,7 @@ struct IdentityReinforcementView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(.mint.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("Identity: You're \(phrase)")
+            .accessibilityLabel("Identity: \(displayText)")
         }
     }
 

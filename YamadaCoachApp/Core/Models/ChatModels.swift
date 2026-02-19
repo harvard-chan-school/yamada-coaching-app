@@ -16,8 +16,10 @@ struct ChatMessageResponse: Codable, Sendable, Identifiable {
     let role: String?
     let content: String?
     let messageType: String?
+    let index: Int?
+    let isLast: Bool?
 
-    var id: String { "\(role ?? "unknown")_\(content?.prefix(20) ?? "")" }
+    var id: String { "\(index ?? 0)_\(content?.prefix(20) ?? "")" }
 }
 
 struct ChatHistoryResponse: Codable, Sendable {
@@ -32,6 +34,12 @@ struct ChatHistoryMessage: Codable, Sendable, Identifiable {
     let content: String
     let messageType: String?
     let exposureId: String?
+    let institutionShort: String?
+    var institution: String? = nil
+    var claimSummary: String? = nil
+    var evidenceLevel: String? = nil
+    var sourceUrl: String? = nil
+    var additionalSourceIds: [String]? = nil
     let createdAt: String?
 
     var id: String { messageId }
@@ -46,6 +54,7 @@ struct EventEnvelope: Codable, Sendable {
     let locale: String
     let timezone: String
     let normalizedEvent: [String: AnyCodable]?
+    let normalizedUserState: [String: AnyCodable]?
     let context: [String: AnyCodable]?
 
     init(
@@ -54,6 +63,7 @@ struct EventEnvelope: Codable, Sendable {
         locale: String = "US",
         timezone: String = TimeZone.current.identifier,
         normalizedEvent: [String: AnyCodable]? = nil,
+        normalizedUserState: [String: AnyCodable]? = nil,
         context: [String: AnyCodable]? = nil
     ) {
         self.requestId = UUID().uuidString
@@ -62,6 +72,7 @@ struct EventEnvelope: Codable, Sendable {
         self.locale = locale
         self.timezone = timezone
         self.normalizedEvent = normalizedEvent
+        self.normalizedUserState = normalizedUserState
         self.context = context
     }
 }
@@ -112,4 +123,12 @@ struct OnboardingStatus: Codable, Sendable {
     let totalSteps: Int?
     let completed: Bool?
     let progressRatio: Double?
+    let stepData: OnboardingStepData?
+    let onboardingCompletedAt: String?
+}
+
+struct OnboardingStepData: Codable, Sendable {
+    let title: String?
+    let description: String?
+    let estimatedTimeSec: String?
 }

@@ -33,7 +33,7 @@ for runtime, devices in data.get('devices', {}).items():
     if [ -n "$booted" ]; then
         echo "platform=iOS Simulator,id=$booted"
     else
-        echo "platform=iOS Simulator,name=iPhone 16 Pro"
+        echo "platform=iOS Simulator,name=iPhone Air"
     fi
 }
 

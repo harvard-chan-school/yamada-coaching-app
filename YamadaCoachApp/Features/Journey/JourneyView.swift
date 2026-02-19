@@ -25,11 +25,19 @@ struct JourneyView: View {
                 weekContent
             case .story:
                 storyContent
+            case .science:
+                scienceContent
             }
         }
         .navigationTitle("Journey")
         .task {
             await viewModel.loadData(appState: appState)
+        }
+        .onAppear {
+            appState.eventLogger.logScreenView("journey", userId: appState.apiConfiguration.userId)
+        }
+        .onChange(of: selectedTab) {
+            appState.eventLogger.logTabSwitch(tab: selectedTab.rawValue, userId: appState.apiConfiguration.userId)
         }
     }
 
@@ -68,6 +76,11 @@ struct JourneyView: View {
     }
 
     @ViewBuilder
+    private var scienceContent: some View {
+        ScienceLibraryView()
+    }
+
+    @ViewBuilder
     private var storyContent: some View {
         if let story = viewModel.myStory {
             MyStoryContentView(story: story)
@@ -87,7 +100,7 @@ struct JourneyView: View {
 // MARK: - JourneyTab
 
 enum JourneyTab: String, CaseIterable, Identifiable {
-    case today, week, story
+    case today, week, story, science
 
     var id: String { rawValue }
 
@@ -96,6 +109,7 @@ enum JourneyTab: String, CaseIterable, Identifiable {
         case .today: "Today"
         case .week: "This Week"
         case .story: "My Story"
+        case .science: "Science"
         }
     }
 }

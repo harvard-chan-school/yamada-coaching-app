@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Compact rewards display — points, streak, and recent badges.
+/// Compact rewards display — coins, XP, and recent badges.
 ///
 /// Per SSOT §5.4: Gamification elements that reinforce progress
 /// without dark patterns (no guilt, no pressure).
@@ -9,29 +9,29 @@ struct RewardsWalletView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            // Points + Streak row
+            // Coins + XP row
             HStack(spacing: 16) {
-                // Points
-                if let points = wallet.points {
+                // Coins
+                if let coins = wallet.coinsBalance, coins > 0 {
                     HStack(spacing: 4) {
                         Image(systemName: "star.fill")
                             .foregroundStyle(.orange)
-                        Text("\(points)")
+                        Text("\(coins)")
                             .font(.headline)
-                        Text("pts")
+                        Text("coins")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
                 }
 
-                // Streak
-                if let streak = wallet.streaks, let current = streak.current, current > 0 {
+                // XP
+                if let xp = wallet.xpBalance, xp > 0 {
                     HStack(spacing: 4) {
                         Image(systemName: "flame.fill")
                             .foregroundStyle(.orange)
-                        Text("\(current)")
+                        Text("\(xp)")
                             .font(.headline)
-                        Text(streak.unit ?? "days")
+                        Text("XP")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -41,7 +41,7 @@ struct RewardsWalletView: View {
             }
 
             // Badges
-            if let badges = wallet.badges, !badges.isEmpty {
+            if let badges = wallet.badgesUnlocked, !badges.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(badges) { badge in
@@ -75,5 +75,6 @@ private struct BadgeChip: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
         .background(.yellow.opacity(0.1), in: Capsule())
+        .accessibilityLabel("Badge: \(badge.name ?? badge.badgeId)")
     }
 }

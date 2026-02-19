@@ -16,6 +16,8 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_STRICT_CONCURRENCY: complete
     ENABLE_USER_SCRIPT_SANDBOXING: false
+    DEVELOPMENT_TEAM: XJT8NG25UD
+    CODE_SIGN_STYLE: Automatic
 
 packages:
   GRDB:
@@ -35,11 +37,18 @@ targets:
           - "**/*.generated.swift"
     resources:
       - path: YamadaCoachApp/Resources
+    entitlements:
+      path: YamadaCoachApp/YamadaCoachApp.entitlements
+      properties:
+        aps-environment: development
+        com.apple.security.application-groups:
+          - group.com.yamadacoach.app
     dependencies:
       - package: GRDB
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.yamadacoach.app
+        INFOPLIST_FILE: YamadaCoachApp/Resources/Info.plist
         INFOPLIST_GENERATION_MODE: GeneratedFile
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: true
         INFOPLIST_KEY_UILaunchScreen_Generation: true
@@ -49,11 +58,12 @@ targets:
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "Use voice to log your meals hands-free"
         INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "Select meal photos from your library"
         INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "Convert your voice to text for meal logging"
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Connect to local development server for testing"
       configs:
         Debug:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
         Release:
-          SWIFT_ACTIVE_COMPILATION_CONDITIONS: ""
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: PRODUCTION
 
   YamadaCoachAppTests:
     type: bundle.unit-test
@@ -66,11 +76,34 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.yamadacoach.app.tests
 
+  YamadaWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widgets/YamadaWidget
+    entitlements:
+      path: Widgets/YamadaWidget/YamadaWidget.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.yamadacoach.app
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.yamadacoach.app.widget
+        INFOPLIST_GENERATION_MODE: GeneratedFile
+        INFOPLIST_KEY_NSExtension_NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        GENERATE_INFOPLIST_FILE: true
+        SWIFT_EMIT_LOC_STRINGS: true
+
   YamadaCoachAppSnapshotTests:
     type: bundle.unit-test
     platform: iOS
     sources:
       - path: Tests/SnapshotTests
+        excludes:
+          - "**/__Snapshots__/**"
+    resources:
+      - path: Tests/SnapshotTests/__Snapshots__
+        buildPhase: none
     dependencies:
       - target: YamadaCoachApp
       - package: SnapshotTesting

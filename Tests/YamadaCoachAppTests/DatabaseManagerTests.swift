@@ -212,6 +212,7 @@ final class DatabaseManagerTests: XCTestCase {
                 specialContext: nil
             ),
             todayFocusCard: nil,
+            focusCards: nil,
             activeHabits: nil,
             bookend: nil,
             identityReinforcement: nil,

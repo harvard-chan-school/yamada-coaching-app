@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Root view that switches between onboarding and main tab navigation.
+/// Root view that switches between login, onboarding, and main tab navigation.
 struct RootView: View {
     @Environment(AppState.self) private var appState
 
@@ -8,6 +8,8 @@ struct RootView: View {
         Group {
             if appState.showOnboarding {
                 OnboardingView()
+            } else if !appState.tokenManager.isAuthenticated {
+                LoginView()
             } else {
                 MainTabView()
             }
@@ -16,6 +18,8 @@ struct RootView: View {
 }
 
 /// Main 4-tab navigation (Home / +Log / Coach / Journey).
+///
+/// Per §4.5: Log tab uses a prominent "+" button, Coach tab shows unread badge.
 struct MainTabView: View {
     @Environment(AppState.self) private var appState
 
@@ -46,6 +50,7 @@ struct MainTabView: View {
                 Label(AppTab.coach.title, systemImage: AppTab.coach.icon)
             }
             .tag(AppTab.coach)
+            .badge(appState.unreadCoachMessages > 0 ? "\(appState.unreadCoachMessages)" : nil)
 
             NavigationStack {
                 JourneyView()
@@ -57,6 +62,11 @@ struct MainTabView: View {
         }
         .sheet(isPresented: $state.showSettings) {
             SettingsView()
+        }
+        .onChange(of: state.selectedTab) {
+            if state.selectedTab == .coach {
+                state.unreadCoachMessages = 0
+            }
         }
     }
 }

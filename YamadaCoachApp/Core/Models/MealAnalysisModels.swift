@@ -21,12 +21,12 @@ struct MealAnalysisResponse: Codable, Sendable {
 // MARK: - Dish & Ingredient
 
 struct DishResult: Codable, Sendable, Identifiable {
-    let dishName: String
+    let dishName: String?
     let ingredients: [IngredientResult]?
     let totalNutrition: NutritionInfo?
     let calculationMetadata: CalculationMetadata?
 
-    var id: String { dishName }
+    var id: String { dishName ?? UUID().uuidString }
 }
 
 struct IngredientResult: Codable, Sendable, Identifiable {
@@ -113,6 +113,28 @@ struct SSEProgressEvent: Sendable {
     let progress: Int
     let message: String
     let timestamp: Double?
+}
+
+/// Typed SSE stream event: either a progress update or the final complete result.
+enum SSEStreamEvent: Sendable {
+    case progress(SSEProgressEvent)
+    case complete(MealAnalysisResponse)
+}
+
+/// Raw JSON shape for SSE progress data lines.
+struct SSEProgressData: Codable, Sendable {
+    let stage: String?
+    let progress: Int?
+    let message: String?
+    let timestamp: Double?
+}
+
+// MARK: - Meal Confirm Response
+
+struct MealConfirmResponse: Codable, Sendable {
+    let status: String?
+    let mealId: String?
+    let message: String?
 }
 
 /// All possible SSE analysis stages for UI display.

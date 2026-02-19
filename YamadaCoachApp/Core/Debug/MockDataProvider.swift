@@ -35,6 +35,7 @@ enum MockDataProvider {
                     CardAction(label: "Tell me more", eventType: "feedback_detail_requested", style: "secondary")
                 ]
             ),
+            focusCards: nil,
             activeHabits: [
                 ActiveHabit(
                     habitId: "H001",
@@ -79,7 +80,7 @@ enum MockDataProvider {
                 text: "Want to plan a quick lunch for tomorrow?"
             ),
             evidence: Evidence(
-                sourceIds: ["SRC-001"],
+                sourceIds: ["SRC-001", "SRC-002"],
                 displayLayer: "hint",
                 hintText: "Based on Harvard T.H. Chan School research",
                 primarySource: EvidenceSource(
@@ -89,12 +90,38 @@ enum MockDataProvider {
                     claimSummary: "The Healthy Eating Plate emphasizes vegetables, whole grains, healthy protein, and healthy fats.",
                     evidenceLevel: "strong",
                     sourceUrl: "https://www.hsph.harvard.edu/nutritionsource/healthy-eating-plate/"
-                )
+                ),
+                additionalSources: [
+                    EvidenceSource(
+                        sourceId: "SRC-002",
+                        institution: "American Heart Association",
+                        institutionShort: "AHA",
+                        claimSummary: "A dietary pattern rich in fruits, vegetables, and whole grains supports cardiovascular health.",
+                        evidenceLevel: "strong"
+                    ),
+                ]
             ),
             onboardingState: OnboardingState(
                 currentStep: nil,
                 totalSteps: 7,
                 completed: true
+            ),
+            mealsLogged: 2,
+            mealsTarget: 3,
+            streakDays: 7,
+            weeklyTrend: "improving",
+            consistencyRate: 0.875,
+            skipDaysRemaining: 1,
+            mealContext: MealContext(
+                typicalBreakfastTime: "07:30",
+                typicalLunchTime: "12:15",
+                typicalDinnerTime: "18:45",
+                lastMealTime: "12:15",
+                mostCommonFoods: ["chicken", "rice", "salad", "oatmeal", "coffee"],
+                mostCommonPlaces: ["home", "office"],
+                mealTypeCounts7d: ["breakfast": 5, "lunch": 6, "dinner": 7],
+                loggingStreak7d: 5,
+                breakfastSkips7d: 2
             ),
             planState: PlanState(
                 planVersion: 1,
@@ -118,15 +145,16 @@ enum MockDataProvider {
                         type: "check_in"
                     )
                 ],
-                suggestions: nil
+                suggested: nil
             ),
             rewards: RewardWallet(
-                points: 340,
-                badges: [
+                coinsBalance: 340,
+                xpBalance: 200,
+                badgesUnlocked: [
                     Badge(badgeId: "B001", name: "First Week Complete", earnedAt: "2026-02-10T10:00:00Z"),
                     Badge(badgeId: "B002", name: "Hydration Hero", earnedAt: "2026-02-14T08:30:00Z")
                 ],
-                streaks: StreakInfo(current: 5, longest: 5, unit: "days")
+                lastClaimedAt: nil
             ),
             signals: nil,
             coachResponse: CoachResponse(
@@ -166,6 +194,7 @@ enum MockDataProvider {
                 content: "Welcome back, Alex! How did dinner go last night?",
                 messageType: "text",
                 exposureId: "EXP-001",
+                institutionShort: nil,
                 createdAt: yesterday(hours: 18, minutes: 30)
             ),
             ChatHistoryMessage(
@@ -174,6 +203,7 @@ enum MockDataProvider {
                 content: "It was good! I tried making grilled salmon with roasted vegetables.",
                 messageType: "text",
                 exposureId: nil,
+                institutionShort: nil,
                 createdAt: yesterday(hours: 18, minutes: 31)
             ),
             ChatHistoryMessage(
@@ -182,6 +212,7 @@ enum MockDataProvider {
                 content: "That sounds delicious and really nutritious! Salmon is an excellent source of omega-3 fatty acids, and pairing it with vegetables is a great balanced approach. 🐟",
                 messageType: "text",
                 exposureId: "EXP-002",
+                institutionShort: "AHA",
                 createdAt: yesterday(hours: 18, minutes: 31)
             ),
             ChatHistoryMessage(
@@ -190,6 +221,7 @@ enum MockDataProvider {
                 content: "Thanks! I'm trying to cook more at home.",
                 messageType: "text",
                 exposureId: nil,
+                institutionShort: nil,
                 createdAt: yesterday(hours: 18, minutes: 32)
             ),
             ChatHistoryMessage(
@@ -198,6 +230,7 @@ enum MockDataProvider {
                 content: "That's a wonderful goal. Home cooking gives you so much more control over ingredients and portions. Research from Harvard shows that people who cook at home tend to consume fewer calories overall. Would you like some quick recipe ideas for this week?",
                 messageType: "text",
                 exposureId: "EXP-003",
+                institutionShort: "Harvard T.H. Chan",
                 createdAt: yesterday(hours: 18, minutes: 33)
             ),
             ChatHistoryMessage(
@@ -206,6 +239,7 @@ enum MockDataProvider {
                 content: "Good morning, Alex! Ready to tackle today? You're on a 5-day streak — let's keep that going! 💪",
                 messageType: "text",
                 exposureId: "EXP-004",
+                institutionShort: nil,
                 createdAt: today(hours: 8, minutes: 0)
             )
         ]
@@ -225,6 +259,7 @@ enum MockDataProvider {
             trustStage: "exploring",
             greeting: Greeting(text: "Welcome!", timeContext: "morning", specialContext: "first_visit"),
             todayFocusCard: nil,
+            focusCards: nil,
             activeHabits: nil,
             bookend: nil,
             identityReinforcement: nil,
@@ -269,6 +304,7 @@ enum MockDataProvider {
                     CardAction(label: "Keep going!", eventType: "celebration_acknowledged", style: "secondary")
                 ]
             ),
+            focusCards: nil,
             activeHabits: MockDataProvider.homeState.activeHabits,
             bookend: nil,
             identityReinforcement: IdentityReinforcement(
@@ -282,13 +318,14 @@ enum MockDataProvider {
             planState: nil,
             todos: nil,
             rewards: RewardWallet(
-                points: 500,
-                badges: [
+                coinsBalance: 500,
+                xpBalance: 350,
+                badgesUnlocked: [
                     Badge(badgeId: "B001", name: "First Week Complete", earnedAt: todayISO),
                     Badge(badgeId: "B002", name: "Hydration Hero", earnedAt: "2026-02-14T08:30:00Z"),
                     Badge(badgeId: "B003", name: "Consistency Champion", earnedAt: todayISO)
                 ],
-                streaks: StreakInfo(current: 7, longest: 7, unit: "days")
+                lastClaimedAt: nil
             ),
             signals: nil,
             coachResponse: nil,
@@ -326,6 +363,7 @@ enum MockDataProvider {
                 ],
                 actions: nil
             ),
+            focusCards: nil,
             activeHabits: [
                 ActiveHabit(habitId: "H001", title: "Drink water with breakfast", description: nil, status: "active", completedToday: true, progress: HabitProgress(current: 6, target: 7)),
                 ActiveHabit(habitId: "H002", title: "Add one vegetable to lunch", description: nil, status: "active", completedToday: true, progress: HabitProgress(current: 4, target: 7)),
@@ -343,7 +381,7 @@ enum MockDataProvider {
             onboardingState: OnboardingState(currentStep: nil, totalSteps: 7, completed: true),
             planState: nil,
             todos: nil,
-            rewards: RewardWallet(points: 340, badges: nil, streaks: StreakInfo(current: 5, longest: 5, unit: "days")),
+            rewards: RewardWallet(coinsBalance: 340, xpBalance: 200, badgesUnlocked: nil, lastClaimedAt: nil),
             signals: nil,
             coachResponse: nil,
             stateMeta: StateMeta(
@@ -382,7 +420,7 @@ enum MockDataProvider {
                 DayStatus(dayLabel: "Mon", logged: true, habitsCompleted: true, isToday: false),
                 DayStatus(dayLabel: "Tue", logged: true, habitsCompleted: true, isToday: false),
                 DayStatus(dayLabel: "Wed", logged: true, habitsCompleted: false, isToday: false),
-                DayStatus(dayLabel: "Thu", logged: false, habitsCompleted: false, isToday: false),
+                DayStatus(dayLabel: "Thu", logged: false, habitsCompleted: false, isToday: false, isSkipDay: true, skipReason: "Busy day"),
                 DayStatus(dayLabel: "Fri", logged: nil, habitsCompleted: nil, isToday: true),
                 DayStatus(dayLabel: "Sat", logged: nil, habitsCompleted: nil, isToday: false),
                 DayStatus(dayLabel: "Sun", logged: nil, habitsCompleted: nil, isToday: false),
@@ -390,7 +428,11 @@ enum MockDataProvider {
             weeklyWin: "3-day veggie streak!",
             weeklyTip: "Fish hasn't appeared this week — try it once?",
             weightTrend: WeightTrend(direction: "down", changeLbs: -0.5, periodDays: 7),
-            streakCurrent: 5
+            streakCurrent: 5,
+            consistencyRate: 0.875,
+            daysCompletedInWindow: 7,
+            windowDays: 8,
+            skipDaysRemaining: 1
         )
     }
 
@@ -402,35 +444,57 @@ enum MockDataProvider {
                     weekNumber: 4,
                     title: "The Breakthrough",
                     narrative: "You started planning your dinners in advance — a sign of real mastery. Your protein consistency has been remarkable.",
-                    isCurrentWeek: true
+                    isCurrentWeek: true,
+                    chapterType: nil,
+                    narrativeArcType: "growth"
                 ),
                 StoryChapter(
                     chapterId: "CH-003",
                     weekNumber: 3,
                     title: "Finding Your Rhythm",
                     narrative: "This week you found a lunch routine that works. Three days of home-cooked meals was a turning point.",
-                    isCurrentWeek: false
+                    isCurrentWeek: false,
+                    chapterType: "recovery",
+                    narrativeArcType: "recovery"
+                ),
+                StoryChapter(
+                    chapterId: "CH-002b",
+                    weekNumber: 2,
+                    title: "A Brief Pause",
+                    narrative: "Life got busy and meals went untracked for a couple of days. That's part of the process — not a failure, just a pause in your story.",
+                    isCurrentWeek: false,
+                    chapterType: "setback",
+                    narrativeArcType: "reflection"
                 ),
                 StoryChapter(
                     chapterId: "CH-002",
                     weekNumber: 2,
                     title: "Building Momentum",
                     narrative: "You logged consistently and started adding vegetables to lunch. Small changes, big impact.",
-                    isCurrentWeek: false
+                    isCurrentWeek: false,
+                    chapterType: nil,
+                    narrativeArcType: "streak"
                 ),
                 StoryChapter(
                     chapterId: "CH-001",
                     weekNumber: 1,
                     title: "The Beginning",
                     narrative: "Your journey started with curiosity and openness. You completed your first full week of logging.",
-                    isCurrentWeek: false
+                    isCurrentWeek: false,
+                    chapterType: nil,
+                    narrativeArcType: "origin"
                 ),
             ],
             milestones: [
-                Milestone(milestoneId: "MS-001", title: "First Log", description: "Completed your first meal log", achievedAt: "2026-02-10", isAchieved: true, progressCurrent: nil, progressTarget: nil),
-                Milestone(milestoneId: "MS-002", title: "3-Day Streak", description: "Logged 3 days in a row", achievedAt: "2026-02-12", isAchieved: true, progressCurrent: nil, progressTarget: nil),
-                Milestone(milestoneId: "MS-003", title: "7-Day Streak", description: "A full week of consistency!", achievedAt: "2026-02-16", isAchieved: true, progressCurrent: nil, progressTarget: nil),
-                Milestone(milestoneId: "MS-004", title: "30-Day Consistency", description: "30 days of building healthier habits", achievedAt: nil, isAchieved: false, progressCurrent: 22, progressTarget: 30),
+                Milestone(milestoneId: "MS-001", milestoneType: "first_log", title: "First Log", description: "Completed your first meal log", achievedAt: "2026-02-10", isAchieved: true, progressCurrent: nil, progressTarget: nil),
+                Milestone(milestoneId: "MS-002", milestoneType: "3_day_streak", title: "3-Day Streak", description: "Logged 3 days in a row", achievedAt: "2026-02-12", isAchieved: true, progressCurrent: nil, progressTarget: nil),
+                Milestone(milestoneId: "MS-003", milestoneType: "7_day_streak", title: "7-Day Streak", description: "A full week of consistency!", achievedAt: "2026-02-16", isAchieved: true, progressCurrent: nil, progressTarget: nil),
+                Milestone(milestoneId: "MS-004", milestoneType: "30_day_streak", title: "30-Day Consistency", description: "30 days of building healthier habits", achievedAt: nil, isAchieved: false, progressCurrent: 22, progressTarget: 30),
+            ],
+            skillsGained: [
+                SkillGrowth(skillId: "SK-001", name: "Meal Logging", level: 4, unlockedAt: "2026-02-12", description: "You consistently track meals without missing days."),
+                SkillGrowth(skillId: "SK-002", name: "Protein Awareness", level: 3, unlockedAt: "2026-02-14", description: "You naturally pick protein-rich options at meals."),
+                SkillGrowth(skillId: "SK-003", name: "Portion Estimation", level: 2, unlockedAt: "2026-02-16", description: "Getting better at eyeballing serving sizes."),
             ],
             totalDaysActive: 22
         )
@@ -440,14 +504,39 @@ enum MockDataProvider {
 
     static var coachMemory: CoachMemory {
         CoachMemory(
-            items: [
-                CoachMemoryItem(memoryId: "MEM-001", category: "preference", content: "Prefers morning workouts over evening", learnedAt: "2026-02-11", source: "chat conversation"),
-                CoachMemoryItem(memoryId: "MEM-002", category: "dietary", content: "Trying to eat more protein at lunch", learnedAt: "2026-02-12", source: "meal log pattern"),
-                CoachMemoryItem(memoryId: "MEM-003", category: "goal", content: "Wants to lose 10 lbs by April", learnedAt: "2026-02-10", source: "onboarding"),
-                CoachMemoryItem(memoryId: "MEM-004", category: "schedule", content: "Usually eats lunch between 12-1pm", learnedAt: "2026-02-14", source: "meal log pattern"),
-                CoachMemoryItem(memoryId: "MEM-005", category: "preference", content: "Dislikes being told to count calories precisely", learnedAt: "2026-02-13", source: "chat conversation"),
-            ],
-            lastUpdated: "2026-02-17T10:00:00Z"
+            userId: "dev_user_001",
+            consent: MemoryConsent(preferences: true, episodic: true, wins: true, frictions: true, notes: true),
+            items: CoachMemoryItems(
+                preferences: [
+                    CoachMemoryItem(memoryId: "MEM-001", category: "preferences", content: "Prefers morning workouts over evening", learnedAt: "2026-02-11", source: "chat"),
+                    CoachMemoryItem(memoryId: "MEM-005", category: "preferences", content: "Dislikes being told to count calories precisely", learnedAt: "2026-02-13", source: "chat"),
+                ],
+                episodic: [
+                    CoachMemoryItem(memoryId: "MEM-004", category: "episodic", content: "Usually eats lunch between 12-1pm", learnedAt: "2026-02-14", source: "meal_log"),
+                ],
+                wins: [
+                    CoachMemoryItem(memoryId: "MEM-002", category: "wins", content: "Trying to eat more protein at lunch", learnedAt: "2026-02-12", source: "meal_log"),
+                ],
+                frictions: nil,
+                notes: [
+                    CoachMemoryItem(memoryId: "MEM-003", category: "notes", content: "Wants to lose 10 lbs by April", learnedAt: "2026-02-10", source: "onboarding"),
+                ]
+            ),
+            proposals: nil
+        )
+    }
+
+    // MARK: - Profile
+
+    static var userProfile: UserProfile {
+        UserProfile(
+            name: "Alex",
+            age: 28,
+            heightCm: 175,
+            weightLbs: 165,
+            goalWeightLbs: 155,
+            activityLevel: "moderate",
+            goal: "lose_weight"
         )
     }
 

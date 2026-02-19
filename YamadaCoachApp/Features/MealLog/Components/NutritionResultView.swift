@@ -8,6 +8,7 @@ struct NutritionResultView: View {
     let response: MealAnalysisResponse
     let onConfirm: () -> Void
     let onRetry: () -> Void
+    var onEditWeight: ((Int, Int, Double) -> Void)?
 
     var body: some View {
         ScrollView {
@@ -18,6 +19,7 @@ struct NutritionResultView: View {
                     Text(title)
                         .font(.title2.weight(.semibold))
                         .padding(.horizontal, YamadaTheme.Spacing.screenPadding)
+                        .accessibilityAddTraits(.isHeader)
                 }
 
                 // Total nutrition card
@@ -33,9 +35,11 @@ struct NutritionResultView: View {
                             .font(.headline)
                             .padding(.horizontal, YamadaTheme.Spacing.screenPadding)
 
-                        ForEach(dishes) { dish in
-                            DishAccordionCard(dish: dish)
-                                .padding(.horizontal, YamadaTheme.Spacing.screenPadding)
+                        ForEach(Array(dishes.enumerated()), id: \.element.id) { dishIndex, dish in
+                            DishAccordionCard(dish: dish) { ingredientIndex, newWeight in
+                                onEditWeight?(dishIndex, ingredientIndex, newWeight)
+                            }
+                            .padding(.horizontal, YamadaTheme.Spacing.screenPadding)
                         }
                     }
                 }
@@ -104,6 +108,8 @@ struct NutritionSummaryCard: View {
         .frame(maxWidth: .infinity)
         .background(Color(.secondarySystemGroupedBackground))
         .clipShape(RoundedRectangle(cornerRadius: YamadaTheme.CornerRadius.card))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Nutrition summary: \(Int(nutrition.calories ?? 0)) calories, \(String(format: "%.0f", nutrition.protein ?? 0))g protein, \(String(format: "%.0f", nutrition.fat ?? 0))g fat, \(String(format: "%.0f", nutrition.carbs ?? 0))g carbs")
     }
 }
 
@@ -130,7 +136,9 @@ private struct MacroColumn: View {
 /// Expandable card showing a single dish with ingredient breakdown.
 struct DishAccordionCard: View {
     let dish: DishResult
+    var onWeightEdit: ((Int, Double) -> Void)?
     @State private var isExpanded = false
+    @State private var isEditing = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -142,7 +150,7 @@ struct DishAccordionCard: View {
             } label: {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(dish.dishName)
+                        Text(dish.dishName ?? "Unknown Dish")
                             .font(.subheadline.weight(.medium))
                             .foregroundStyle(.primary)
                         if let cal = dish.totalNutrition?.calories {
@@ -161,6 +169,8 @@ struct DishAccordionCard: View {
                 .frame(minHeight: YamadaTheme.minTouchTarget)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("\(dish.dishName ?? "Dish"), \(Int(dish.totalNutrition?.calories ?? 0)) calories")
+            .accessibilityHint(isExpanded ? "Collapse ingredients" : "Expand to see ingredients")
 
             // Ingredients — expanded
             if isExpanded, let ingredients = dish.ingredients {
@@ -168,8 +178,30 @@ struct DishAccordionCard: View {
                     .padding(.horizontal, YamadaTheme.Spacing.cardPadding)
 
                 VStack(alignment: .leading, spacing: YamadaTheme.Spacing.sm) {
-                    ForEach(ingredients) { ingredient in
-                        IngredientRow(ingredient: ingredient)
+                    // Edit toggle (T132: §6.2)
+                    if onWeightEdit != nil {
+                        HStack {
+                            Spacer()
+                            Button {
+                                withAnimation(.easeInOut(duration: 0.2)) {
+                                    isEditing.toggle()
+                                }
+                            } label: {
+                                Text(isEditing ? "Done" : "Edit")
+                                    .font(.caption.weight(.medium))
+                                    .foregroundStyle(Color.accentColor)
+                            }
+                        }
+                    }
+
+                    ForEach(Array(ingredients.enumerated()), id: \.element.id) { index, ingredient in
+                        IngredientRow(
+                            ingredient: ingredient,
+                            isEditing: isEditing,
+                            onWeightChange: { newWeight in
+                                onWeightEdit?(index, newWeight)
+                            }
+                        )
                     }
                 }
                 .padding(YamadaTheme.Spacing.cardPadding)
@@ -184,6 +216,9 @@ struct DishAccordionCard: View {
 
 private struct IngredientRow: View {
     let ingredient: IngredientResult
+    var isEditing: Bool = false
+    var onWeightChange: ((Double) -> Void)?
+    @State private var weightText = ""
 
     var body: some View {
         HStack {
@@ -191,10 +226,25 @@ private struct IngredientRow: View {
                 Text(ingredient.ingredientName)
                     .font(.caption)
                     .foregroundStyle(.primary)
-                if let weight = ingredient.weightG {
+                if isEditing {
+                    HStack(spacing: 4) {
+                        TextField("g", text: $weightText)
+                            .font(.caption2)
+                            .keyboardType(.decimalPad)
+                            .frame(width: 50)
+                            .textFieldStyle(.roundedBorder)
+                            .onSubmit { submitWeight() }
+                            .onChange(of: weightText) {
+                                submitWeight()
+                            }
+                        Text("g")
+                            .font(.caption2)
+                            .accessibleTertiaryForeground()
+                    }
+                } else if let weight = ingredient.weightG {
                     Text("\(Int(weight))g")
                         .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .accessibleTertiaryForeground()
                 }
             }
             Spacer()
@@ -204,5 +254,15 @@ private struct IngredientRow: View {
                     .foregroundStyle(.secondary)
             }
         }
+        .onAppear {
+            if let weight = ingredient.weightG {
+                weightText = "\(Int(weight))"
+            }
+        }
+    }
+
+    private func submitWeight() {
+        guard let newWeight = Double(weightText), newWeight > 0 else { return }
+        onWeightChange?(newWeight)
     }
 }

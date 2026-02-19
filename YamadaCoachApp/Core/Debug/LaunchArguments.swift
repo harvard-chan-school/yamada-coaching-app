@@ -33,5 +33,14 @@ enum LaunchArguments {
         }
         return ProcessInfo.processInfo.arguments[idx + 1]
     }
+
+    /// Auto-login user ID for E2E testing (skips login screen).
+    static var autoLoginUserId: String? {
+        guard let idx = ProcessInfo.processInfo.arguments.firstIndex(of: "--auto-login"),
+              idx + 1 < ProcessInfo.processInfo.arguments.count else {
+            return nil
+        }
+        return ProcessInfo.processInfo.arguments[idx + 1]
+    }
 }
 #endif

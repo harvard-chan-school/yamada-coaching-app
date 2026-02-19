@@ -97,6 +97,9 @@ private struct ProgressCard: View {
         .frame(maxWidth: .infinity)
         .background(Color(.secondarySystemGroupedBackground))
         .clipShape(RoundedRectangle(cornerRadius: YamadaTheme.CornerRadius.card))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(title): \(current) of \(target)")
+        .accessibilityValue("\(Int(ratio * 100)) percent")
     }
 }
 
@@ -130,6 +133,8 @@ private struct CalorieProgressCard: View {
         .padding(YamadaTheme.Spacing.cardPadding)
         .background(Color(.secondarySystemGroupedBackground))
         .clipShape(RoundedRectangle(cornerRadius: YamadaTheme.CornerRadius.card))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Calories: \(consumed) of \(target), \(Int(ratio * 100)) percent")
     }
 }
 
@@ -174,5 +179,7 @@ private struct MacroBar: View {
                 .tint(color)
         }
         .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(label): \(String(format: "%.0f", value))\(unit)")
     }
 }

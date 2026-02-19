@@ -18,22 +18,29 @@ struct CelebrationView: View {
         if isVisible {
             ZStack {
                 // Background
-                Color.black.opacity(tier == .grand ? 0.3 : 0.0)
+                YamadaTheme.Colors.overlayDim.opacity(tier == .grand ? 1.0 : 0.0)
                     .ignoresSafeArea()
                     .onTapGesture { dismiss() }
 
-                // Confetti layer (Grand only)
-                if tier == .grand && !reduceMotion {
-                    ConfettiLayer(active: confettiActive)
-                        .ignoresSafeArea()
-                        .allowsHitTesting(false)
+                // Confetti layer (Grand only) — gradient fade for Reduced Motion (§10A)
+                if tier == .grand {
+                    if reduceMotion {
+                        GradientFadeLayer(active: confettiActive)
+                            .ignoresSafeArea()
+                            .allowsHitTesting(false)
+                    } else {
+                        ConfettiLayer(active: confettiActive)
+                            .ignoresSafeArea()
+                            .allowsHitTesting(false)
+                    }
                 }
 
                 // Message card
                 VStack(spacing: 16) {
                     if tier == .grand {
                         Image(systemName: "party.popper.fill")
-                            .font(.system(size: 60))
+                            .font(.largeTitle)
+                            .imageScale(.large)
                             .foregroundStyle(.orange)
                             .scaleEffect(confettiActive ? 1.0 : 0.3)
                             .animation(YamadaTheme.Animation.celebration, value: confettiActive)
@@ -68,10 +75,16 @@ struct CelebrationView: View {
                 }
                 confettiActive = true
 
-                // Auto-dismiss grand after 5 seconds
-                if tier == .grand {
-                    try? await Task.sleep(for: .seconds(5))
+                // Auto-dismiss: warm after 4s, grand after 3s (§4.4 SSOT)
+                switch tier {
+                case .grand:
+                    try? await Task.sleep(for: .seconds(3))
                     dismiss()
+                case .warm:
+                    try? await Task.sleep(for: .seconds(4))
+                    dismiss()
+                case .subtleNod:
+                    break // Handled inline, no overlay
                 }
             }
             .accessibilityLabel("Celebration: \(message)")
@@ -84,6 +97,33 @@ struct CelebrationView: View {
             isVisible = false
         }
         onDismiss()
+    }
+}
+
+// MARK: - Gradient Fade (Reduced Motion, §10A)
+
+/// Non-motion alternative for celebrations when Reduced Motion is enabled.
+/// Shows a soft gradient pulse instead of confetti particles.
+private struct GradientFadeLayer: View {
+    let active: Bool
+    @State private var opacity: Double = 0
+
+    var body: some View {
+        LinearGradient(
+            colors: [.orange.opacity(0.3), .yellow.opacity(0.2), .clear],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+        .opacity(opacity)
+        .onChange(of: active) {
+            guard active else { return }
+            withAnimation(.easeInOut(duration: 1.0)) {
+                opacity = 1.0
+            }
+            withAnimation(.easeInOut(duration: 1.0).delay(1.5)) {
+                opacity = 0
+            }
+        }
     }
 }
 

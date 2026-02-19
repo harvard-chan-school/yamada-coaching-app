@@ -15,20 +15,9 @@ struct WeeklyTrendsContentView: View {
                         .padding(.horizontal, YamadaTheme.Spacing.screenPadding)
                 }
 
-                // Streak
-                if let streak = trends.streakCurrent, streak > 0 {
-                    HStack(spacing: YamadaTheme.Spacing.sm) {
-                        Image(systemName: "flame.fill")
-                            .foregroundStyle(.orange)
-                        Text("\(streak)-day streak")
-                            .font(.subheadline.weight(.medium))
-                        Spacer()
-                    }
-                    .padding(YamadaTheme.Spacing.cardPadding)
-                    .background(Color.orange.opacity(0.1))
-                    .clipShape(RoundedRectangle(cornerRadius: YamadaTheme.CornerRadius.medium))
+                // Consistency Rate (§7.4 Compassionate Streak)
+                ConsistencyCard(trends: trends)
                     .padding(.horizontal, YamadaTheme.Spacing.screenPadding)
-                }
 
                 // Weekly win
                 if let win = trends.weeklyWin {
@@ -84,6 +73,16 @@ private struct DayDotsRow: View {
                                 Image(systemName: "checkmark")
                                     .font(.system(size: 10, weight: .bold))
                                     .foregroundStyle(.white)
+                            } else if day.isSkipDay == true {
+                                // Skip day: gray dot with "S" marker (§7.4)
+                                Text("S")
+                                    .font(.system(size: 9, weight: .bold))
+                                    .foregroundStyle(.white.opacity(0.7))
+                            } else if day.isGracePeriod == true {
+                                // Grace period: saved by 24h grace
+                                Image(systemName: "shield.fill")
+                                    .font(.system(size: 10))
+                                    .foregroundStyle(.white.opacity(0.7))
                             } else if day.isToday == true {
                                 Circle()
                                     .stroke(Color.accentColor, lineWidth: 2)
@@ -92,6 +91,7 @@ private struct DayDotsRow: View {
                         }
                 }
                 .frame(maxWidth: .infinity)
+                .accessibilityLabel(dayAccessibilityLabel(for: day))
             }
         }
         .padding(YamadaTheme.Spacing.cardPadding)
@@ -101,8 +101,72 @@ private struct DayDotsRow: View {
 
     private func dotColor(for day: DayStatus) -> Color {
         if day.logged == true { return .green }
+        if day.isSkipDay == true { return Color(.systemGray3) }
+        if day.isGracePeriod == true { return .blue.opacity(0.6) }
         if day.isToday == true { return Color(.systemGray5) }
         return Color(.systemGray5)
+    }
+
+    private func dayAccessibilityLabel(for day: DayStatus) -> String {
+        var label = day.dayLabel
+        if day.isToday == true { label += ", today" }
+        if day.logged == true { label += ", logged" }
+        if day.isSkipDay == true { label += ", skip day" }
+        if day.isGracePeriod == true { label += ", grace period" }
+        return label
+    }
+}
+
+// MARK: - Consistency Card (§7.4 Compassionate Streak)
+
+private struct ConsistencyCard: View {
+    let trends: WeeklyTrends
+
+    var body: some View {
+        if let rate = trends.consistencyRate {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: YamadaTheme.Spacing.sm) {
+                    Image(systemName: "flame.fill")
+                        .foregroundStyle(.orange)
+                    if let completed = trends.daysCompletedInWindow,
+                       let window = trends.windowDays {
+                        Text("\(completed) out of \(window) days — that's \(Int(rate * 100))%!")
+                            .font(.subheadline.weight(.medium))
+                    } else {
+                        Text("\(Int(rate * 100))% consistent")
+                            .font(.subheadline.weight(.medium))
+                    }
+                    Spacer()
+                }
+
+                // Skip days remaining
+                if let remaining = trends.skipDaysRemaining, remaining > 0 {
+                    HStack(spacing: 4) {
+                        Image(systemName: "calendar.badge.clock")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Text("You have \(remaining) skip day\(remaining == 1 ? "" : "s") left this week")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .padding(YamadaTheme.Spacing.cardPadding)
+            .background(Color.orange.opacity(0.1))
+            .clipShape(RoundedRectangle(cornerRadius: YamadaTheme.CornerRadius.medium))
+        } else if let streak = trends.streakCurrent, streak > 0 {
+            // Fallback to raw streak
+            HStack(spacing: YamadaTheme.Spacing.sm) {
+                Image(systemName: "flame.fill")
+                    .foregroundStyle(.orange)
+                Text("\(streak)-day streak")
+                    .font(.subheadline.weight(.medium))
+                Spacer()
+            }
+            .padding(YamadaTheme.Spacing.cardPadding)
+            .background(Color.orange.opacity(0.1))
+            .clipShape(RoundedRectangle(cornerRadius: YamadaTheme.CornerRadius.medium))
+        }
     }
 }
 

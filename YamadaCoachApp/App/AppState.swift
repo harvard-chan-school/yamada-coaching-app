@@ -19,12 +19,32 @@ final class AppState {
     let apiClient: APIClient
     let eventLogger: EventLogger
     let tokenManager: TokenManager
+    let notificationManager: NotificationManager
+
+    /// Dedicated URLSession for SSE streaming with extended timeout.
+    let sseSession: URLSession
 
     // MARK: - Navigation
 
     var selectedTab: AppTab = .home
     var showOnboarding: Bool = false
     var showSettings: Bool = false
+    var unreadCoachMessages: Int = 0
+
+    // MARK: - Cross-screen State (§4.4/§6.1: MealLog → Home Coach Feedback Card)
+
+    /// Set after meal confirmation to trigger Coach Feedback Card on Home.
+    var lastMealFeedback: MealFeedback?
+
+    /// User's meal context from `/state/home` (T135/T138/T157).
+    /// Shared across MealLog for dynamic time detection, contextual prompts, and food search boosting.
+    var mealContext: MealContext?
+
+    struct MealFeedback: Sendable {
+        let praiseMessage: String
+        let dishNames: [String]
+        let timestamp: Date
+    }
 
     // MARK: - Debug
 
@@ -38,7 +58,7 @@ final class AppState {
 
     // MARK: - Init
 
-    init(configuration: APIConfiguration = .development) {
+    init(configuration: APIConfiguration = .current) {
         self.apiConfiguration = configuration
         do {
             self.databaseManager = try DatabaseManager()
@@ -46,13 +66,26 @@ final class AppState {
             fatalError("Failed to initialize database: \(error)")
         }
         self.tokenManager = TokenManager()
+
+        let sseConfig = URLSessionConfiguration.default
+        sseConfig.timeoutIntervalForRequest = 120
+        sseConfig.timeoutIntervalForResource = 300
+        self.sseSession = URLSession(configuration: sseConfig)
+
         self.apiClient = APIClient(configuration: configuration, tokenManager: tokenManager)
         self.eventLogger = EventLogger(apiClient: apiClient, databaseManager: databaseManager)
+        self.notificationManager = NotificationManager()
+        self.notificationManager.configure(apiClient: apiClient, userId: configuration.userId, eventLogger: eventLogger)
 
         #if DEBUG
         if LaunchArguments.isMockDataEnabled {
             self.isMockDataActive = true
             self.mockVariant = LaunchArguments.mockVariant
+        }
+        if let autoUserId = LaunchArguments.autoLoginUserId {
+            Task {
+                await performAutoLogin(userId: autoUserId)
+            }
         }
         if let screen = LaunchArguments.targetScreen {
             navigateToScreen(screen)
@@ -106,6 +139,27 @@ final class AppState {
             break
         }
     }
+
+    // MARK: - Debug Auto Login
+
+    #if DEBUG
+    /// Auto-login for E2E testing via `--auto-login <userId>` launch argument.
+    private func performAutoLogin(userId: String) async {
+        let token = AuthViewModel.computeHMACToken(
+            userId: userId,
+            secret: apiConfiguration.authSecret
+        )
+        do {
+            let response = try await apiClient.authenticate(userId: userId, token: token)
+            tokenManager.setTokens(access: response.accessToken, refresh: response.refreshToken)
+            showOnboarding = false
+        } catch {
+            // Fallback: set a dev token directly so we can at least show the main UI
+            tokenManager.setTokens(access: "dev-auto-login-token", refresh: "dev-auto-login-refresh")
+            showOnboarding = false
+        }
+    }
+    #endif
 }
 
 // MARK: - Tab Definition

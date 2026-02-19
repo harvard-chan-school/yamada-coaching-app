@@ -9,7 +9,10 @@ import SwiftUI
 /// - "See full source" link + Close button
 struct EvidenceCardView: View {
     let source: EvidenceSource
+    var additionalSources: [EvidenceSource]? = nil
     let onDismiss: () -> Void
+    /// Callback to navigate to Science Library (Layer 3) filtered to this source.
+    var onExploreMore: ((String?) -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -50,20 +53,94 @@ struct EvidenceCardView: View {
                 EvidenceStrengthIndicator(level: level)
             }
 
-            // Source link
-            if let urlString = source.sourceUrl, let url = URL(string: urlString) {
-                Link(destination: url) {
-                    HStack(spacing: 4) {
-                        Text("See full source")
-                            .font(.subheadline)
-                        Image(systemName: "arrow.up.right")
-                            .font(.caption)
+            // Freshness check (§10D.3): flag sources older than 6 months
+            if let verifiedAt = source.lastVerifiedAt, isStale(verifiedAt) {
+                HStack(spacing: 4) {
+                    Image(systemName: "clock.arrow.circlepath")
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                    Text("Source under review — last verified \(formattedDate(verifiedAt))")
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                }
+            }
+
+            // Additional sources (§10D: multiple source display)
+            if let additional = additionalSources, !additional.isEmpty {
+                Divider()
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Also supported by:")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    ForEach(additional) { extra in
+                        HStack(spacing: 6) {
+                            Image(systemName: "building.columns")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                            Text(extra.institution ?? extra.institutionShort ?? "Research source")
+                                .font(.caption)
+                            if let level = extra.evidenceLevel {
+                                Text("(\(level))")
+                                    .font(.caption2)
+                                    .accessibleTertiaryForeground()
+                            }
+                        }
+                    }
+                }
+            }
+
+            HStack(spacing: 16) {
+                // Source link
+                if let urlString = source.sourceUrl, let url = URL(string: urlString) {
+                    Link(destination: url) {
+                        HStack(spacing: 4) {
+                            Text("See full source")
+                                .font(.subheadline)
+                            Image(systemName: "arrow.up.right")
+                                .font(.caption)
+                        }
+                    }
+                }
+
+                // Layer 3 deep link (§10D: Evidence → Science Library)
+                if let onExploreMore {
+                    Button {
+                        onExploreMore(source.sourceId)
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text("Explore more science")
+                                .font(.subheadline)
+                            Image(systemName: "books.vertical.fill")
+                                .font(.caption)
+                        }
                     }
                 }
             }
         }
         .padding()
         .accessibilityElement(children: .contain)
+    }
+
+    // MARK: - Freshness Helpers (T130: §10D.3)
+
+    /// Returns true if the verification date is older than 6 months.
+    private func isStale(_ isoDate: String) -> Bool {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        guard let date = formatter.date(from: isoDate) ?? ISO8601DateFormatter().date(from: isoDate) else {
+            return false
+        }
+        let sixMonthsAgo = Calendar.current.date(byAdding: .month, value: -6, to: Date()) ?? Date()
+        return date < sixMonthsAgo
+    }
+
+    private func formattedDate(_ isoDate: String) -> String {
+        let formatter = ISO8601DateFormatter()
+        guard let date = formatter.date(from: isoDate) else { return isoDate }
+        let display = DateFormatter()
+        display.dateStyle = .medium
+        display.timeStyle = .none
+        return display.string(from: date)
     }
 }
 
@@ -116,7 +193,7 @@ struct EvidenceStrengthIndicator: View {
             if level == "emerging" {
                 Text("This is emerging research — more studies are needed.")
                     .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                    .accessibleTertiaryForeground()
                     .italic()
             }
         }

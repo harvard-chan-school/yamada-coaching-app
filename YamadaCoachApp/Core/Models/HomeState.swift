@@ -13,12 +13,26 @@ struct HomeState: Codable, Sendable {
     let trustStage: String?
     let greeting: Greeting?
     let todayFocusCard: FocusCard?
+    let focusCards: [FocusCard]?
     let activeHabits: [ActiveHabit]?
     let bookend: Bookend?
     let identityReinforcement: IdentityReinforcement?
     let proactiveSuggestion: ProactiveSuggestion?
     let evidence: Evidence?
     let onboardingState: OnboardingState?
+
+    // Daily summary (for widget + status bar)
+    var mealsLogged: Int? = nil
+    var mealsTarget: Int? = nil
+    var streakDays: Int? = nil
+    var weeklyTrend: String? = nil
+
+    // Compassionate Streak (§7.4)
+    var consistencyRate: Double? = nil      // 0.0-1.0 for status bar display
+    var skipDaysRemaining: Int? = nil       // skip days left this week
+
+    // Meal context (§6.2/§6.3: dynamic time detection + contextual search)
+    var mealContext: MealContext? = nil
 
     // State infrastructure
     let planState: PlanState?
@@ -93,6 +107,7 @@ struct Evidence: Codable, Sendable {
     let displayLayer: String?
     let hintText: String?
     let primarySource: EvidenceSource?
+    let additionalSources: [EvidenceSource]?
 }
 
 struct EvidenceSource: Codable, Sendable, Identifiable {
@@ -102,8 +117,27 @@ struct EvidenceSource: Codable, Sendable, Identifiable {
     let claimSummary: String?
     let evidenceLevel: String?
     let sourceUrl: String?
+    let lastVerifiedAt: String?
 
     var id: String { sourceId ?? UUID().uuidString }
+
+    init(
+        sourceId: String? = nil,
+        institution: String? = nil,
+        institutionShort: String? = nil,
+        claimSummary: String? = nil,
+        evidenceLevel: String? = nil,
+        sourceUrl: String? = nil,
+        lastVerifiedAt: String? = nil
+    ) {
+        self.sourceId = sourceId
+        self.institution = institution
+        self.institutionShort = institutionShort
+        self.claimSummary = claimSummary
+        self.evidenceLevel = evidenceLevel
+        self.sourceUrl = sourceUrl
+        self.lastVerifiedAt = lastVerifiedAt
+    }
 }
 
 struct OnboardingState: Codable, Sendable {
@@ -121,7 +155,7 @@ struct PlanState: Codable, Sendable {
 struct TodoBundle: Codable, Sendable {
     let primary: TodoItem?
     let secondary: [TodoItem]?
-    let suggestions: [TodoItem]?
+    let suggested: [TodoItem]?
 }
 
 struct TodoItem: Codable, Sendable, Identifiable {
@@ -135,9 +169,17 @@ struct TodoItem: Codable, Sendable, Identifiable {
 }
 
 struct RewardWallet: Codable, Sendable {
-    let points: Int?
-    let badges: [Badge]?
-    let streaks: StreakInfo?
+    let coinsBalance: Int?
+    let xpBalance: Int?
+    let badgesUnlocked: [Badge]?
+    let lastClaimedAt: String?
+
+    /// True when the wallet has at least one non-zero balance or badge.
+    var hasContent: Bool {
+        (coinsBalance ?? 0) > 0
+            || (xpBalance ?? 0) > 0
+            || !(badgesUnlocked ?? []).isEmpty
+    }
 }
 
 struct Badge: Codable, Sendable, Identifiable {
@@ -278,4 +320,50 @@ enum AnyCodable: Codable, Sendable {
         case .null: try container.encodeNil()
         }
     }
+}
+
+// MARK: - Meal Context (§6.2/§6.3)
+
+/// User's meal patterns from backend `/state/home` → `meal_context`.
+///
+/// Provides dynamic meal time detection, contextual prompts, and food search boosting.
+struct MealContext: Codable, Sendable {
+    let typicalBreakfastTime: String?  // "07:30" format
+    let typicalLunchTime: String?      // "12:00"
+    let typicalDinnerTime: String?     // "18:30"
+    let lastMealTime: String?          // ISO 8601 or "HH:mm"
+    let mostCommonFoods: [String]?     // ["chicken", "rice", "salad"]
+    let mostCommonPlaces: [String]?    // ["home", "office"]
+    let mealTypeCounts7d: [String: Int]?  // {"breakfast": 5, "lunch": 6, "dinner": 7}
+    let loggingStreak7d: Int?
+    let breakfastSkips7d: Int?
+
+    /// Parses a "HH:mm" time string into hour and minute components.
+    static func parseTime(_ timeString: String?) -> (hour: Int, minute: Int)? {
+        guard let time = timeString else { return nil }
+        let parts = time.split(separator: ":")
+        guard parts.count >= 2,
+              let hour = Int(parts[0]),
+              let minute = Int(parts[1]) else { return nil }
+        return (hour, minute)
+    }
+}
+
+// MARK: - Science Library Response
+
+struct ScienceLibraryResponse: Codable, Sendable {
+    let view: String?
+    let scienceLibrary: ScienceLibraryData?
+}
+
+struct ScienceLibraryData: Codable, Sendable {
+    let domains: [String]?
+    let sources: [EvidenceSource]?
+    let totalCount: Int?
+}
+
+// MARK: - Celebration Report Response
+
+struct CelebrationReportResponse: Codable, Sendable {
+    let status: String?
 }

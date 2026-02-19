@@ -12,7 +12,7 @@ struct SafetyDisclaimerView: View {
         VStack(spacing: 4) {
             Text("Powered by AI. Not a substitute for medical advice.")
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .accessibleTertiaryForeground()
                 .multilineTextAlignment(.center)
 
             if let disclaimer = safety?.disclaimer, safety?.level == "elevated" {

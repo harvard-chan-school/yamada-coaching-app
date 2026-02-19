@@ -1,0 +1,822 @@
+{
+  "project": "yamada_coaching_app",
+  "branchName": "Home_pc",
+  "completionSignal": "ALL_TASKS_COMPLETE",
+  "maxBudgetUsd": 50.0,
+  "userStories": [
+    {
+      "id": "T05",
+      "title": "OnboardingViewModel",
+      "description": "F02: ステップ管理、入力バリデーション、完了時API呼び出し。OnboardingViewModelを作成しOnboardingViewと接続。",
+      "priority": 1,
+      "passes": true,
+      "acceptanceCriteria": [
+        "OnboardingViewModel.swift 作成",
+        "全ステップのstate管理",
+        "バリデーションロジック",
+        "テスト追加",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T06",
+      "title": "ProfileEditViewModel",
+      "description": "F30: プロフィールCRUD、バリデーション。ProfileEditViewModelを作成しProfileEditViewと接続。",
+      "priority": 2,
+      "passes": true,
+      "acceptanceCriteria": [
+        "ProfileEditViewModel.swift 作成",
+        "CRUD操作",
+        "テスト追加",
+        "ビルド成功"
+      ]
+    },
+    {
+      "id": "T07",
+      "title": "NotificationSettingsViewModel完成",
+      "description": "F32: トグル永続化、Quiet Hours管理。NotificationSettingsViewModelの残りロジック完成。",
+      "priority": 3,
+      "passes": true,
+      "acceptanceCriteria": [
+        "トグル永続化",
+        "Quiet Hours",
+        "テスト追加",
+        "ビルド成功"
+      ]
+    },
+    {
+      "id": "T08",
+      "title": "PrivacyDataViewModel",
+      "description": "F34: Export/Delete/データ管理。PrivacyDataViewModelを作成。",
+      "priority": 4,
+      "passes": true,
+      "acceptanceCriteria": [
+        "PrivacyDataViewModel.swift 作成",
+        "Export/Delete機能",
+        "テスト追加",
+        "ビルド成功"
+      ]
+    },
+    {
+      "id": "T09",
+      "title": "TrustCalibrationViewModel",
+      "description": "F36: trustStage管理、progression logic。TrustCalibrationViewModelを作成。",
+      "priority": 5,
+      "passes": true,
+      "acceptanceCriteria": [
+        "TrustCalibrationViewModel.swift 作成",
+        "4段階progression",
+        "テスト追加",
+        "ビルド成功"
+      ]
+    },
+    {
+      "id": "T10",
+      "title": "ActiveHabitsListViewModel",
+      "description": "F06: チェック完了アクション接続。Habit完了時のAPI呼び出し、アニメーション、streak更新。",
+      "priority": 6,
+      "passes": true,
+      "acceptanceCriteria": [
+        "ViewModel接続",
+        "完了アクション",
+        "テスト追加",
+        "ビルド成功"
+      ]
+    },
+    {
+      "id": "T11",
+      "title": "EvidenceHintViewModel",
+      "description": "F07: Layer1→Layer2展開ロジック。EvidenceCardのbottom sheet表示接続。",
+      "priority": 7,
+      "passes": true,
+      "acceptanceCriteria": [
+        "ViewModel作成",
+        "Layer展開ロジック",
+        "テスト追加",
+        "ビルド成功"
+      ]
+    },
+    {
+      "id": "T12",
+      "title": "VoiceInputViewModel",
+      "description": "F21: SFSpeechRecognizer接続。音声認識の開始/停止/テキスト変換。",
+      "priority": 8,
+      "passes": true,
+      "acceptanceCriteria": [
+        "SFSpeechRecognizer接続",
+        "権限リクエスト",
+        "テスト追加",
+        "ビルド成功"
+      ]
+    },
+    {
+      "id": "T13",
+      "title": "Home API接続",
+      "description": "/state/home呼び出し、GRDBキャッシュ、stale-while-revalidate。F03-F11全体のAPI接続。",
+      "priority": 9,
+      "passes": true,
+      "acceptanceCriteria": [
+        "APIClient.fetchHomeState()",
+        "GRDBキャッシュ",
+        "エラーハンドリング",
+        "テスト追加",
+        "ビルド成功"
+      ]
+    },
+    {
+      "id": "T14",
+      "title": "Chat API接続",
+      "description": "/chat/send、/chat/history。ChatViewModelのAPI接続。",
+      "priority": 10,
+      "passes": true,
+      "acceptanceCriteria": [
+        "APIClient.sendMessage()",
+        "APIClient.chatHistory()",
+        "テスト追加",
+        "ビルド成功"
+      ]
+    },
+    {
+      "id": "T15",
+      "title": "Journey API接続",
+      "description": "/state/page(journey)、today/weekly/story。JourneyViewModelのAPI接続。",
+      "priority": 11,
+      "passes": true,
+      "acceptanceCriteria": [
+        "APIClient.fetchJourney()",
+        "テスト追加",
+        "ビルド成功"
+      ]
+    },
+    {
+      "id": "T16",
+      "title": "Settings API接続",
+      "description": "/memory、/todos、profile CRUD。各SettingsViewModelのAPI接続。",
+      "priority": 12,
+      "passes": true,
+      "acceptanceCriteria": [
+        "APIClient メソッド追加",
+        "テスト追加",
+        "ビルド成功"
+      ]
+    },
+    {
+      "id": "T17",
+      "title": "Onboarding API接続",
+      "description": "/onboarding/complete、初回データ送信。OnboardingViewModelのAPI接続。",
+      "priority": 13,
+      "passes": true,
+      "acceptanceCriteria": [
+        "APIClient.completeOnboarding()",
+        "テスト追加",
+        "ビルド成功"
+      ]
+    },
+    {
+      "id": "T18",
+      "title": "Home Events",
+      "description": "screen_view, card_tap, habit_check, celebration_view。EventLoggerを使用。",
+      "priority": 14,
+      "passes": true,
+      "acceptanceCriteria": [
+        "EventLogger呼び出し",
+        "テスト追加",
+        "ビルド成功"
+      ]
+    },
+    {
+      "id": "T19",
+      "title": "Chat Events",
+      "description": "message_sent, quick_reply_tap, evidence_card_open。EventLoggerを使用。",
+      "priority": 15,
+      "passes": true,
+      "acceptanceCriteria": [
+        "EventLogger呼び出し",
+        "テスト追加",
+        "ビルド成功"
+      ]
+    },
+    {
+      "id": "T20",
+      "title": "MealLog Events",
+      "description": "photo_taken, voice_start, search_query, meal_confirmed。EventLoggerを使用。",
+      "priority": 16,
+      "passes": true,
+      "acceptanceCriteria": [
+        "EventLogger呼び出し",
+        "テスト追加",
+        "ビルド成功"
+      ]
+    },
+    {
+      "id": "T21",
+      "title": "Journey Events",
+      "description": "tab_switch, chapter_view, milestone_tap。EventLoggerを使用。",
+      "priority": 17,
+      "passes": true,
+      "acceptanceCriteria": [
+        "EventLogger呼び出し",
+        "テスト追加",
+        "ビルド成功"
+      ]
+    },
+    {
+      "id": "T22",
+      "title": "Settings Events",
+      "description": "memory_view, notification_toggle, privacy_action。EventLoggerを使用。",
+      "priority": 18,
+      "passes": true,
+      "acceptanceCriteria": [
+        "EventLogger呼び出し",
+        "テスト追加",
+        "ビルド成功"
+      ]
+    },
+    {
+      "id": "T23",
+      "title": "Onboarding Events",
+      "description": "step_complete, goal_select, habit_select, skip。EventLoggerを使用。",
+      "priority": 19,
+      "passes": true,
+      "acceptanceCriteria": [
+        "EventLogger呼び出し",
+        "テスト追加",
+        "ビルド成功"
+      ]
+    },
+    {
+      "id": "T24",
+      "title": "ViewModel Unit Tests",
+      "description": "各ViewModelの主要ロジックテスト。",
+      "priority": 20,
+      "passes": true,
+      "acceptanceCriteria": [
+        "各ViewModel 2-5テスト",
+        "ビルド成功"
+      ]
+    },
+    {
+      "id": "T25",
+      "title": "API Integration Tests",
+      "description": "MockURLProtocol使用。",
+      "priority": 21,
+      "passes": true,
+      "acceptanceCriteria": [
+        "APIClient全メソッドテスト",
+        "ビルド成功"
+      ]
+    },
+    {
+      "id": "T26",
+      "title": "Snapshot Tests拡充",
+      "description": "残り33画面。",
+      "priority": 22,
+      "passes": true,
+      "acceptanceCriteria": [
+        "全画面スナップショット",
+        "ビルド成功"
+      ]
+    },
+    {
+      "id": "T27",
+      "title": "Event Logger Tests",
+      "description": "バッチ送信、リトライ。",
+      "priority": 23,
+      "passes": true,
+      "acceptanceCriteria": [
+        "バッチテスト",
+        "リトライテスト",
+        "ビルド成功"
+      ]
+    },
+    {
+      "id": "T57",
+      "title": "Home: Status Bar（3指標）表示",
+      "description": "§4.3。streak/meals logged/weekly trend をGreetingSection下にHStackで表示。データはHomeStateに存在するがUI未表示。🔥streak + meals/target + trend arrow",
+      "priority": 1,
+      "passes": false,
+      "acceptanceCriteria": [
+        "StatusBarView新規作成",
+        "HomeStateからstreak/meals/trend取得",
+        "HomeViewのGreetingSection下に配置",
+        "テスト追加",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T58",
+      "title": "Home: Outcome Setup Card",
+      "description": "§4.4 P0 priority。planState.outcome未設定時にFocusCardとしてOutcomeSetupCardを表示。OutcomeSetupCardコンポーネント新規作成",
+      "priority": 2,
+      "passes": false,
+      "acceptanceCriteria": [
+        "OutcomeSetupCard新規作成",
+        "planState.outcome判定ロジック",
+        "FocusCard優先度にP0として挿入",
+        "テスト追加",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T59",
+      "title": "Home: AI Disclosure Card",
+      "description": "§3.2 Step4 + EU AI Act。AI使用説明カードをOnboarding未完了時にP0優先度で表示。AIDisclosureCardコンポーネント新規作成 + disclosure tracking",
+      "priority": 3,
+      "passes": false,
+      "acceptanceCriteria": [
+        "AIDisclosureCard新規作成",
+        "Onboarding未完了判定",
+        "disclosure_viewed イベント追跡",
+        "テスト追加",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T60",
+      "title": "Coach Memory: Edit/Delete機能",
+      "description": "§9.3 Memory Transparency。表示のみ→CRUD操作可能に。CoachMemoryViewにedit/delete UI + CoachMemoryVMにAPI接続",
+      "priority": 4,
+      "passes": false,
+      "acceptanceCriteria": [
+        "CoachMemoryView edit/delete UI追加",
+        "CoachMemoryVM CRUD API接続",
+        "swipeToDelete + editButton",
+        "テスト追加",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T61",
+      "title": "Onboarding Step 5: Real First Meal Log",
+      "description": "§3.1 '5分で初コーチング'。プレビュー→実際のログ+AIフィードバック。カメラ/ギャラリー起動→分析→praise feedback表示",
+      "priority": 5,
+      "passes": false,
+      "acceptanceCriteria": [
+        "OnboardingStep5 カメラ/ギャラリー起動",
+        "Meal Analysis API接続",
+        "praise feedbackメッセージ表示",
+        "テスト追加",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T62",
+      "title": "Chat: Voice/Photo入力ボタン",
+      "description": "§5A Voice Experience。ChatInputBarにマイク+カメラアイコン追加。ボタンタップでVoiceInputView/ImagePicker起動",
+      "priority": 6,
+      "passes": false,
+      "acceptanceCriteria": [
+        "ChatInputBar マイクボタン追加",
+        "ChatInputBar カメラボタン追加",
+        "VoiceInputView起動",
+        "ImagePicker起動",
+        "テスト追加",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T63",
+      "title": "MealLog: 時間帯自動検出",
+      "description": "§6.2。breakfast/lunch/dinner/snack picker + 自動推定。MealTime enum + detectFromClock() + NutritionResultViewにpicker表示",
+      "priority": 7,
+      "passes": false,
+      "acceptanceCriteria": [
+        "MealTime enum作成",
+        "detectFromClock()自動推定",
+        "NutritionResultView picker表示",
+        "テスト追加",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T64",
+      "title": "Auth: authSecret外部化",
+      "description": "セキュリティ要件。ハードコード→Keychain or 環境変数。AuthViewModel.swiftからリテラル削除",
+      "priority": 0,
+      "passes": false,
+      "acceptanceCriteria": [
+        "authSecretハードコード削除",
+        "Keychain or Info.plist経由で取得",
+        "テスト更新",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T65",
+      "title": "TabBar: '+'ボタン大型化",
+      "description": "§4.5。他タブより視覚的に目立つデザイン。カスタムTabBarまたはSafeAreaInset",
+      "priority": 10,
+      "passes": false,
+      "acceptanceCriteria": [
+        "カスタムTabBar or SafeAreaInset実装",
+        "+ボタンが他タブより大きい",
+        "テスト追加",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T66",
+      "title": "TabBar: Coachタブ未読バッジ",
+      "description": "§4.5。新メッセージ時にバッジ表示。ChatVM.unreadCount → MainTabView badge",
+      "priority": 11,
+      "passes": false,
+      "acceptanceCriteria": [
+        "ChatVM.unreadCount プロパティ追加",
+        "MainTabView badge表示",
+        "テスト追加",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T67",
+      "title": "Celebration: Reduced Motion代替",
+      "description": "§10A Accessibility。confetti非表示時にgradient fadeアニメーション実装",
+      "priority": 12,
+      "passes": false,
+      "acceptanceCriteria": [
+        "AccessibilityManager.prefersReducedMotion判定",
+        "gradient fadeアニメーション実装",
+        "テスト追加",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T68",
+      "title": "Chat: exposureId保持",
+      "description": "§8 Evidence。メッセージ分割時にnilにしない。splitAtSentenceBoundaries で最後のチャンクにexposureId付与",
+      "priority": 13,
+      "passes": false,
+      "acceptanceCriteria": [
+        "splitAtSentenceBoundaries修正",
+        "最後チャンクにexposureId付与",
+        "テスト更新",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T69",
+      "title": "Chat: Authority Hint具体化",
+      "description": "§8.1 Layer1。'Based on research'→具体的機関名表示。EvidenceSource.institutionNameをhintTextに反映",
+      "priority": 14,
+      "passes": false,
+      "acceptanceCriteria": [
+        "EvidenceSource.institutionName使用",
+        "hintTextに機関名反映",
+        "テスト追加",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T70",
+      "title": "Journey: Milestone Identity-Basedメッセージ",
+      "description": "§7.2。'You're becoming someone who...' Identity-Based framing + skill growth表現",
+      "priority": 15,
+      "passes": false,
+      "acceptanceCriteria": [
+        "Identity-Based framing実装",
+        "MilestoneCard更新",
+        "テスト追加",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T71",
+      "title": "Journey: Science Library統合",
+      "description": "§7.3。Journey画面のタブ/セクションに追加。JourneyViewにScience Libraryタブ or セクション追加",
+      "priority": 16,
+      "passes": false,
+      "acceptanceCriteria": [
+        "JourneyView Science Libraryセクション追加",
+        "ScienceLibraryView呼び出し",
+        "テスト追加",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T72",
+      "title": "Settings: Coaching Style選択UI",
+      "description": "§9.2。プレースホルダー→実装。coaching style options + API保存",
+      "priority": 17,
+      "passes": false,
+      "acceptanceCriteria": [
+        "CoachingStyle enum作成",
+        "選択UI実装",
+        "API保存接続",
+        "テスト追加",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T73",
+      "title": "Settings: Profile Dietary Preferences",
+      "description": "§9.1。食事制限/好み選択追加。ProfileEditViewにdietary preferencesセクション追加",
+      "priority": 18,
+      "passes": false,
+      "acceptanceCriteria": [
+        "DietaryPreference enum作成",
+        "ProfileEditView セクション追加",
+        "API保存接続",
+        "テスト追加",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T74",
+      "title": "Settings: Notification Frequency picker",
+      "description": "§9.4。1x/2x/3x選択UI。NotificationSettingsViewに頻度ピッカー追加",
+      "priority": 19,
+      "passes": false,
+      "acceptanceCriteria": [
+        "頻度ピッカーUI追加",
+        "UserDefaults保存",
+        "テスト追加",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T75",
+      "title": "MealLog: meal_log_started/completed/abandoned イベント追加",
+      "description": "§11.2 Events。sessionStartTime記録 + duration_ms計算 + step情報",
+      "priority": 20,
+      "passes": false,
+      "acceptanceCriteria": [
+        "3つのイベントメソッド追加",
+        "sessionStartTime記録",
+        "duration_ms計算",
+        "テスト追加",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T76",
+      "title": "MealLog: Voice 2回失敗→テキスト自動フォールバック",
+      "description": "§5A.1。failureCount追跡 + 2回目で selectedMode = .search 自動切替",
+      "priority": 21,
+      "passes": false,
+      "acceptanceCriteria": [
+        "failureCount追跡",
+        "2回失敗で自動切替",
+        "テスト追加",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T77",
+      "title": "MealLog: logSearchQuery()呼出追加",
+      "description": "Events仕様。searchFood関数内に1行追加",
+      "priority": 9,
+      "passes": false,
+      "acceptanceCriteria": [
+        "searchFood内にlogSearchQuery追加",
+        "テスト確認",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T78",
+      "title": "Onboarding: Permission Priming",
+      "description": "§3.7。ネイティブダイアログ前の価値説明UI。通知/カメラ/マイク権限要求前にbenefitカード表示",
+      "priority": 22,
+      "passes": false,
+      "acceptanceCriteria": [
+        "PermissionPrimingView新規作成",
+        "通知/カメラ/マイク別benefit表示",
+        "ネイティブダイアログ前に表示",
+        "テスト追加",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T79",
+      "title": "Chat: CSATフィードバックUI",
+      "description": "§5.6。会話品質評価（星/サムズアップ）。ChatViewにフィードバックボタン + API送信",
+      "priority": 23,
+      "passes": false,
+      "acceptanceCriteria": [
+        "フィードバックUI実装",
+        "API送信接続",
+        "テスト追加",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T80",
+      "title": "Home: Focus Cardスワイプ切替",
+      "description": "§4.4。複数カード時にスワイプジェスチャー。TabView(.page) or DragGesture",
+      "priority": 24,
+      "passes": false,
+      "acceptanceCriteria": [
+        "スワイプジェスチャー実装",
+        "複数カード切替",
+        "テスト追加",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T81",
+      "title": "Home: Habit完了インラインお祝い",
+      "description": "§4.4。ActiveHabitsVM.celebrationMessage をHabitRow内にインライン表示",
+      "priority": 25,
+      "passes": false,
+      "acceptanceCriteria": [
+        "celebrationMessage UI表示",
+        "HabitRow内インライン配置",
+        "テスト追加",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T82",
+      "title": "Onboarding Step 3: AI生成ペース計算",
+      "description": "§3.3。ユーザー入力に基づくpace計算 + 動的タイムライン",
+      "priority": 30,
+      "passes": false,
+      "acceptanceCriteria": [
+        "pace計算ロジック",
+        "動的タイムライン表示",
+        "テスト追加",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T83",
+      "title": "MealLog: Praise具体化",
+      "description": "§5.4 Praise First。食品名引用の称賛メッセージ。meal.dishes[0].dishName使用",
+      "priority": 26,
+      "passes": false,
+      "acceptanceCriteria": [
+        "dishName引用メッセージ",
+        "テスト更新",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T84",
+      "title": "Journey: Chapter narrative展開ビュー",
+      "description": "§7.1。3行超のexpand/detail機能。'Read more'ボタン + fullStory表示",
+      "priority": 31,
+      "passes": false,
+      "acceptanceCriteria": [
+        "Read moreボタン追加",
+        "fullStory展開表示",
+        "テスト追加",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T85",
+      "title": "Journey: Setback recoveryナラティブ反映",
+      "description": "§7.1。回復ストーリー表示。setback/recovery状態をナラティブに組み込み",
+      "priority": 32,
+      "passes": false,
+      "acceptanceCriteria": [
+        "setback/recovery判定",
+        "ナラティブ反映",
+        "テスト追加",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T86",
+      "title": "Design: Dynamic Type完全対応",
+      "description": "§10A。固定フォントサイズ排除。CelebrationView .system(size:60)等を.largeTitle等に変更",
+      "priority": 27,
+      "passes": false,
+      "acceptanceCriteria": [
+        "固定フォントサイズ全削除",
+        ".largeTitle等に変更",
+        "テスト追加",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T87",
+      "title": "Haptics: CHHapticEngine 3パルスクレッシェンド",
+      "description": "§6.3。Grand Celebration用。UIImpactFeedbackGenerator→CHHapticEngine移行",
+      "priority": 33,
+      "passes": false,
+      "acceptanceCriteria": [
+        "CHHapticEngine実装",
+        "3パルスクレッシェンド",
+        "テスト追加",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T88",
+      "title": "Home: Stale cacheビジュアルインジケーター",
+      "description": "§4.2。古いデータ表示時のUI。staleHit時にsubtleバナー or opacity変更",
+      "priority": 34,
+      "passes": false,
+      "acceptanceCriteria": [
+        "staleHit判定UI",
+        "バナーまたはopacity変更",
+        "テスト追加",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T89",
+      "title": "API: Meal Analysis重複エンドポイント整理",
+      "description": "コード品質。analyzeMealImage/uploadMealAnalysis を1メソッドに統合",
+      "priority": 35,
+      "passes": false,
+      "acceptanceCriteria": [
+        "重複メソッド統合",
+        "呼び出し元更新",
+        "テスト更新",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T90",
+      "title": "Onboarding Step 2: name以外optional化",
+      "description": "§3.2。SSOTに準拠。age/height/weightのバリデーションをoptionalに",
+      "priority": 28,
+      "passes": false,
+      "acceptanceCriteria": [
+        "バリデーション修正",
+        "optional化",
+        "テスト更新",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T91",
+      "title": "Onboarding Step 6: Implementation Intention構造化",
+      "description": "§3.6。When/What分離。構造化されたWhen picker + What picker",
+      "priority": 36,
+      "passes": false,
+      "acceptanceCriteria": [
+        "When picker実装",
+        "What picker実装",
+        "テスト追加",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T92",
+      "title": "Home: Bookend tomorrowTip表示",
+      "description": "§4.3。BookendCardに3フィールド全表示。highlightText + focusText + tomorrowTip",
+      "priority": 37,
+      "passes": false,
+      "acceptanceCriteria": [
+        "tomorrowTip表示追加",
+        "3フィールド全表示",
+        "テスト更新",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    },
+    {
+      "id": "T93",
+      "title": "MealLog: Contextual Jumpstart Prompts",
+      "description": "§5A.1。静的テキスト→contextual prompts。ユーザーphase別例文",
+      "priority": 38,
+      "passes": false,
+      "acceptanceCriteria": [
+        "ContextualPrompt実装",
+        "phase別例文",
+        "テスト追加",
+        "ビルド成功",
+        "全テストパス"
+      ]
+    }
+  ]
+}

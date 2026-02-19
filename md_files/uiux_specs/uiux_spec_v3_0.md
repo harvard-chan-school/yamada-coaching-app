@@ -701,11 +701,31 @@ Coach: "That's not luck — that's a habit forming.     ← 成長の言語化
 2. 「ランチにサンドイッチとコーヒー」
 3. AI解析 → 確認 → フィードバック
 
+### 6.2.1 Dynamic Meal Time Estimation
+
+食事記録のStep 4（時間帯の自動推定）を、ユーザーの実際のパターンで改善する:
+
+- **データソース**: 過去14日間の `meal_time_samples_by_type` から中央値を計算
+- **利用**: `/state/home` の `meal_context.typical_*_time` で iOS 側の初期選択を動的に設定
+- **フォールバック**: サンプル数 < 3 の場合は static clock-based 推定を使用
+  - breakfast: 07:00-10:00 → lunch: 11:00-14:00 → dinner: 17:00-21:00
+- **更新頻度**: `/state/home` リクエスト時に最新の signals rollup から自動反映
+
 ### 6.3 外食・コンビニ対応（山田さんパターン）
 - ユーザーが「eating out tonight」と伝えた場合、AIがレストランの種類を質問
 - 「McDonald's」→ 「Here are some balanced options: grilled chicken wrap, side salad...」
 - 「convenience store」→ 「Try: onigiri + grilled chicken + salad combo」
 - yamada_rawの「コンビニの写真でお送りします！」パターンを再現
+
+### 6.3.1 Contextual Food Search
+
+テキスト検索の結果をユーザーの食事パターンでパーソナライズする:
+
+- **リランキング**: `meal_context.most_common_foods` に一致する検索結果のスコアを 1.5x にブースト
+- **API**: `/nutrition/search` に `boost_foods` クエリパラメータ追加（カンマ区切り）
+  - 例: `GET /nutrition/search?q=chi&user_id=test-user-001&boost_foods=chicken,rice`
+- **ロジック**: 検索結果の food name に boost_foods のいずれかが部分一致する場合、ソート順位を上げる
+- **フォールバック**: `boost_foods` 未指定時は従来の検索順序を維持
 
 ### 6.4 ログ KPI
 - log_time_to_complete_p95 <= 30s
@@ -1335,6 +1355,17 @@ v2.6の全フィールドを継承した上で、以下を追加:
     "evidence_hint_id": "evh_0123abcd4567ef89",
     "hint_text": "Based on Harvard nutrition research",
     "display_layer": "hint|card|none"
+  },
+  "meal_context": {
+    "typical_breakfast_time": "07:30",
+    "typical_lunch_time": "12:15",
+    "typical_dinner_time": "19:00",
+    "last_meal_time": "12:15",
+    "most_common_foods": ["chicken", "rice", "salad"],
+    "most_common_places": ["home", "office"],
+    "meal_type_counts_7d": {"breakfast": 5, "lunch": 7, "dinner": 6, "snack": 3},
+    "logging_streak_7d": 5,
+    "breakfast_skips_7d": 2
   }
 }
 ```
@@ -1981,13 +2012,18 @@ Journey画面「My Story」タブのチャプター生成設計。
 
 ### 18.1 チャプター生成トリガー
 
-| トリガー条件 | チャプタータイプ | 例 |
-|-------------|---------------|-----|
-| 初回ログ完了 | Origin Chapter | "The Beginning: [User] starts tracking" |
-| Habit graduation | Growth Chapter | "Chapter 3: The Breakfast Routine" |
-| 50% Progress milestone | Midpoint Chapter | "Halfway There: A pattern emerges" |
-| Recovery成功（3日以上離脱→復帰） | Recovery Arc | "The Comeback: stronger than before" |
-| 30日継続達成 | Consistency Chapter | "One Month In: building something lasting" |
+| トリガー条件 | チャプタータイプ | narrative_arc_type | 例 |
+|-------------|---------------|-------------------|-----|
+| 初回ログ完了 | Origin Chapter | `origin` | "The Beginning: [User] starts tracking" |
+| Habit graduation | Growth Chapter | `growth` | "Chapter 3: The Breakfast Routine" |
+| 50% Progress milestone | Midpoint Chapter | `midpoint` | "Halfway There: A pattern emerges" |
+| Recovery成功（3日以上離脱→復帰） | Recovery Arc | `recovery` | "The Comeback: stronger than before" |
+| 30日継続達成 | Consistency Chapter | `consistency` | "One Month In: building something lasting" |
+| 3/7/14/21日ストリーク | Streak Chapter | `streak` | "A Week of Wins: 7-day streak" |
+| 週次振り返り | Reflection Chapter | `reflection` | "Week 3: Looking back, growing forward" |
+| オンボーディング完了 | Origin Chapter | `origin` | "Day One: A new beginning" |
+
+`narrative_arc_type` は `/state` の story chapter シリアライズに含まれ、iOS 側でチャプターのビジュアル表現（アイコン・色・アニメーション）を決定する。
 
 ### 18.2 物語生成ルール
 - **一人称視点**: ユーザーの視点で書く（「I discovered that...」ではなく「You discovered that...」）

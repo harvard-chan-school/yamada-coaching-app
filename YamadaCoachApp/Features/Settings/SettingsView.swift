@@ -35,8 +35,7 @@ struct SettingsView: View {
                     .frame(minHeight: YamadaTheme.minTouchTarget)
 
                     NavigationLink {
-                        Text("Coaching Style Preferences")
-                            .navigationTitle("Coaching Style")
+                        CoachingStyleView()
                     } label: {
                         Label("Coaching Style", systemImage: "sparkles")
                     }
@@ -88,6 +87,9 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Settings")
+            .onAppear {
+                appState.eventLogger.logScreenView("settings", userId: appState.apiConfiguration.userId)
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }
@@ -131,6 +133,130 @@ struct SettingsView: View {
             .padding(YamadaTheme.Spacing.screenPadding)
         }
         .navigationTitle("AI Disclosure")
+    }
+}
+
+// MARK: - Coaching Style (§9.2)
+
+/// Allows user to select their preferred coaching communication style.
+struct CoachingStyleView: View {
+    @Environment(AppState.self) private var appState
+    @State private var selectedStyle: CoachingStyle = .balanced
+    @State private var narrativeMode: NarrativeMode = .full
+
+    var body: some View {
+        List {
+            Section {
+                ForEach(CoachingStyle.allCases) { style in
+                    Button {
+                        selectedStyle = style
+                        appState.eventLogger.logCoachingStyleChanged(
+                            style: style.rawValue,
+                            userId: appState.apiConfiguration.userId
+                        )
+                    } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(style.title)
+                                    .font(.subheadline.weight(.medium))
+                                    .foregroundStyle(.primary)
+                                Text(style.description)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            if selectedStyle == style {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .foregroundStyle(Color.accentColor)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .frame(minHeight: YamadaTheme.minTouchTarget)
+                }
+            } header: {
+                Text("How should your coach communicate?")
+            } footer: {
+                Text("This affects the tone and detail level of coaching messages.")
+            }
+
+            // Narrative Mode (§9.2)
+            Section {
+                ForEach(NarrativeMode.allCases) { mode in
+                    Button {
+                        narrativeMode = mode
+                    } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(mode.title)
+                                    .font(.subheadline.weight(.medium))
+                                    .foregroundStyle(.primary)
+                                Text(mode.description)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            if narrativeMode == mode {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .foregroundStyle(Color.accentColor)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .frame(minHeight: YamadaTheme.minTouchTarget)
+                }
+            } header: {
+                Text("Story & Narrative")
+            } footer: {
+                Text("Controls how much storytelling your coach uses in Journey and reflections.")
+            }
+        }
+        .navigationTitle("Coaching Style")
+    }
+}
+
+/// Narrative mode — controls story depth (§9.2)
+enum NarrativeMode: String, CaseIterable, Identifiable {
+    case full, light, off
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .full: "Full Narrative"
+        case .light: "Light Narrative"
+        case .off: "Data Only"
+        }
+    }
+
+    var description: String {
+        switch self {
+        case .full: "Rich stories, chapter recaps, and detailed reflections"
+        case .light: "Brief summaries with key highlights"
+        case .off: "Numbers and progress only, no storytelling"
+        }
+    }
+}
+
+enum CoachingStyle: String, CaseIterable, Identifiable {
+    case gentle, balanced, direct
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .gentle: "Gentle & Supportive"
+        case .balanced: "Balanced"
+        case .direct: "Direct & Concise"
+        }
+    }
+
+    var description: String {
+        switch self {
+        case .gentle: "Warm encouragement with detailed explanations"
+        case .balanced: "Mix of support and actionable advice"
+        case .direct: "Brief, data-focused feedback"
+        }
     }
 }
 

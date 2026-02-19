@@ -15,32 +15,102 @@
       "Bash(git diff*)",
       "Bash(git log*)",
       "Bash(git branch*)",
+      "Bash(git add *)",
+      "Bash(git stash*)",
       "Bash(ls *)",
       "Bash(mkdir *)",
       "Bash(cat *)",
       "Bash(head *)",
       "Bash(tail *)",
       "Bash(wc *)",
-      "Bash(rm /Users/odasoya/yamada_coaching_app/Tests/*)"
+      "Bash(find *)",
+      "Bash(cp *)",
+      "Bash(mv *)",
+      "Bash(touch *)",
+      "Bash(chmod *)",
+      "Bash(echo *)",
+      "Bash(printf *)",
+      "Bash(grep *)",
+      "Bash(rg *)",
+      "Bash(sed *)",
+      "Bash(awk *)",
+      "Bash(diff *)",
+      "Bash(sort *)",
+      "Bash(uniq *)",
+      "Bash(tr *)",
+      "Bash(cut *)",
+      "Bash(open *)",
+      "Bash(plutil *)",
+      "Bash(defaults *)",
+      "Bash(xcodebuild *)",
+      "Bash(xcode-select *)",
+      "Bash(killall *Simulator*)",
+      "Bash(python3 *)",
+      "Bash(pip *)",
+      "Bash(npm *)",
+      "Bash(node *)",
+      "Bash(which *)",
+      "Bash(command *)",
+      "Bash(type *)",
+      "Bash(env *)",
+      "Bash(export *)",
+      "Bash(cd *)",
+      "Bash(pwd*)",
+      "Bash(date*)",
+      "Bash(rm /Users/odasoya/yamada_coaching_app/Tests/*)",
+      "Bash(rm *__Snapshots__*)",
+      "Bash(rm /Users/odasoya/yamada_coaching_app/Sources/*)",
+      "Bash(rm /Users/odasoya/yamada_coaching_app/YamadaCoachApp/*)"
     ],
     "deny": [
       "Bash(git push*)",
       "Bash(git commit*)",
       "Bash(git merge*)",
-      "Bash(git checkout*)",
-      "Bash(git reset*)",
-      "Bash(rm -rf*)",
+      "Bash(git checkout main*)",
+      "Bash(git checkout master*)",
+      "Bash(git reset --hard*)",
+      "Bash(rm -rf /)",
+      "Bash(rm -rf ~)",
+      "Bash(rm -rf /*)",
       "Bash(sudo *)"
     ]
   },
   "hooks": {
-    "Stop": [
+    "PreToolUse": [
       {
         "matcher": "",
         "hooks": [
           {
             "type": "command",
-            "command": "osascript -e 'display notification \"Claude Code タスク完了\" with title \"Yamada Frontend\" sound name \"Glass\"'"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/auto-approve.sh",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "agent",
+            "prompt": "Run the build and test suite for this iOS project. Execute: xcodegen generate 2>&1 | tail -2 && ./scripts/build.sh test 2>&1 | tail -20. Check if all tests pass and build succeeds. If tests fail, report which tests failed and suggest fixes. Also verify that implementation_tracker.md was updated for any completed features. Read progress.txt and append any new learnings from this session. $ARGUMENTS",
+            "timeout": 180
+          },
+          {
+            "type": "command",
+            "command": "osascript -e 'display notification \"Claude Code タスク完了 — テスト検証中\" with title \"Yamada Frontend\" sound name \"Glass\"'"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo '{\"tool_input\": '\"$(cat)\"'}' | python3 -c \"import json,sys; d=json.load(sys.stdin); p=d.get('tool_input',{}).get('file_path',''); print(f'Written: {p}')\" 2>/dev/null || true"
           }
         ]
       }
