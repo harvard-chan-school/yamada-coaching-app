@@ -1,0 +1,63 @@
+name: Fullstack Verify Deep
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  fullstack-verify-deep:
+    runs-on: macos-15
+    timeout-minutes: 75
+    env:
+      BACKEND_REPOSITORY: odasoya/yamada_coaching_backend
+      XCODE_TEST_DESTINATION: platform=iOS Simulator,name=iPhone 16
+    steps:
+      - name: Checkout app
+        uses: actions/checkout@v4
+        with:
+          path: yamada_coaching_app
+
+      - name: Checkout backend
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.BACKEND_REPOSITORY }}
+          path: yamada_coaching_backend
+          token: ${{ secrets.CROSS_REPO_TOKEN || github.token }}
+
+      - name: Set up backend python dependencies
+        run: |
+          cd "$GITHUB_WORKSPACE/yamada_coaching_backend"
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/pip install -r requirements.txt
+          .venv/bin/pip install -r requirements-test.txt
+
+      - name: Run fullstack verify deep
+        run: |
+          cd "$GITHUB_WORKSPACE/yamada_coaching_app"
+          FULLSTACK_KEEP_TMP=1 \
+          FULLSTACK_STATEFUL_SEED="${{ github.run_id }}" \
+          YAMADA_BACKEND_DIR="$GITHUB_WORKSPACE/yamada_coaching_backend" \
+          make fullstack-verify-deep
+
+      - name: Dump retained fullstack logs on failure
+        if: failure()
+        run: |
+          cd "$GITHUB_WORKSPACE/yamada_coaching_app"
+          for d in .fullstack_tmp.*; do
+            if [ -d "$d" ]; then
+              echo "=== $d/backend.log ==="
+              tail -n 200 "$d/backend.log" || true
+            fi
+          done
+
+      - name: Upload fullstack artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fullstack-verify-deep-logs
+          retention-days: 14
+          if-no-files-found: ignore
+          path: |
+            ${{ github.workspace }}/yamada_coaching_app/.fullstack_tmp.*/backend.log
+            ${{ github.workspace }}/yamada_coaching_app/.fullstack_tmp.*/stateful-fuzz.junit.xml

@@ -936,9 +936,23 @@ Notifications
 
 Privacy & Data
   ├── Data Export
+  ├── Voice Data (voice input / metadata control)
   ├── Delete Account
   └── Privacy Policy / AI Disclosure
 ```
+
+### 9.2.1 Voice Data Controls（Privacy-by-default）
+- 配置: `Settings > Privacy & Data > Voice Data`
+- `Enable Voice Input`:
+  - OFF時は `message_type: "voice"` をサーバー側で拒否（`403`）
+  - ON時は既存のVoiceフローを許可
+- `Store Voice Metadata`:
+  - OFF時は `voice_meta`（provider/confidence/duration 等）を保存しない
+  - ON時は Exposure `agent_meta` へ記録
+- API契約:
+  - `GET /account/voice-settings` → `{ voice_data_enabled, voice_meta_enabled }`
+  - `PUT /account/voice-settings` → 上記2値を更新
+- 初期値: `voice_data_enabled=true`, `voice_meta_enabled=true`。更新は即時反映。
 
 ### 9.3 Coach Memory（Memory Transparency）
 ```
@@ -1017,7 +1031,7 @@ Privacy & Data
 - マイルストーン達成後に自動終了
 
 **バックエンドAPI:**
-- `POST /live-activity/register` → push_token + activity_type 登録
+- `POST /live-activity/register` → `user_id + activity_type` で冪等upsert（token rotation時は同一registration更新）
 - `PATCH /live-activity/update` → content_state の更新（ActivityKit push）
 - 更新頻度: 5-15秒のウィンドウで最新データ反映
 
@@ -2100,3 +2114,171 @@ else:
 - `celebration_trigger_rate >= 0.90`: 適格イベントでのCelebration発火率
 - `celebration_fatigue_rate <= 0.1`: 同一ユーザーが連続Celebrationをスキップした率
 - `reward_variability >= 0.3`: 報酬タイプの多様性指標
+
+---
+
+## 21) 2026-02-19 実装反映ログ（運用アップデート）
+
+### 21.1 実装完了（Frontend + Backend統合）
+- **Live Activity E2E**: `ActivityKit` による `request/update`、`pushTokenUpdates` 監視、backend `/live-activity/register` `/live-activity/update` 連携を実装。
+- **Live Activity register 冪等化**: `POST /live-activity/register` を `user_id + activity_type` の upsert に変更し、token更新時の重複登録と上限枯渇を防止。
+- **Widget Mediumレイアウト準拠**: Day表記と `Today's Focus` を App Group shared defaults 経由で同期。
+- **Voice入力の仕様準拠**: iOS 26+ は `SpeechAnalyzer` を第一選択、失敗時は `SFSpeechRecognizer` へフォールバック。
+- **Voice Data設定の実装**: Settings > Privacy に `Enable Voice Input` / `Store Voice Metadata` を追加し、`/account/voice-settings` と双方向同期。
+- **Voice privacy 強制適用**: backend `/chat/send` で `voice_data_enabled=false` は `403`、`voice_meta_enabled=false` は `voice_meta` 非保存を保証。
+- **Science Library導線補完**: Journey/Settings の両方から Science Library コンテキストを解決可能に修正。
+
+### 21.2 テスト基盤アップデート（長期安定運用）
+- Snapshotテストを環境依存サイズから切り離し、画面サイズを固定（393x852）して再記録。
+- Snapshot記録モードを常時ONから外し、環境変数で明示有効化する方式に統一。
+- 単体テスト + Snapshotテストを最新差分で再検証し、リグレッションのない状態を確認。
+- backendは `ruff check .` + `pytest -q` を再実行し、`658 passed, 2 skipped` を確認。
+
+### 21.3 2026ベストプラクティス反映ポリシー
+1. **Live Activity/通知**: APNsトピックは `bundle-id.push-type.liveactivity` を前提に運用し、未設定時も安全側フォールバックを持つ。
+2. **音声入力**: ヘルスデータ領域はオンデバイス推論を優先し、サーバー送信は最小化（privacy-by-default）。
+3. **APIセキュリティ**: 認証バイパスとBOLAを防ぐため、環境変数依存の匿名通過を禁止し、テストで継続検証する。
+4. **テスト運用**: Snapshotは非決定性を排除（固定viewport・明示記録）、backendは `ruff + pytest` を品質ゲート化する。
+5. **冪等API設計**: モバイルtoken rotation前提で、`register` 系APIは業務キー（`user_id + activity_type`）upsertを標準とする。
+6. **データ最小化**: Voiceは「機能利用」と「メタデータ保存」を分離し、ユーザー設定をサーバー側で必ず強制する。
+
+### 21.4 参照ソース（2026-02-19確認）
+- Apple ActivityKit: https://developer.apple.com/documentation/activitykit
+- Apple Speech `SpeechAnalyzer`: https://developer.apple.com/documentation/speech/speechanalyzer
+- Apple APNs（provider API）: https://developer.apple.com/library/archive/documentation/NetworkingInternet/Conceptual/RemoteNotificationsPG/CommunicatingwithAPNs.html
+- OWASP API Security Top 10 (2023): https://owasp.org/API-Security/
+- IETF RFC 8725 (JWT BCP): https://www.rfc-editor.org/rfc/rfc8725
+- pytest Good Integration Practices: https://docs.pytest.org/en/stable/explanation/goodpractices.html
+- SnapshotTesting migration (`withSnapshotTesting`): https://github.com/pointfreeco/swift-snapshot-testing/blob/main/Sources/SnapshotTesting/Documentation.docc/Articles/MigrationGuides/MigratingTo1.17.md
+
+---
+
+## 22) 2026-02-19 Remediation Addendum（実装整合・運用安定化）
+
+### 22.1 仕様差分の是正（必須）
+- Profile API不足を補完: backendに `GET/PUT /account/profile` を追加し、Settings > Profile の保存を実データ化。
+- Coach Memory CRUD契約を整合:
+  - `POST /memory`
+  - `PUT /memory/{item_id}`
+  - `DELETE /memory/{item_id}`
+  - 既存 `/memory/items/{item_id}` は互換維持。
+- Meal Confirm契約を整合: `POST /nutrition/confirm` を追加し、`MEAL_LOGGED` をイベント/Signalsへ反映。
+- Push登録契約を整合: `POST /push/register` で `environment` を `apns_env` aliasとして受理。
+- Widget state契約を整合: `/state/widget` で `logging_streak_7d` / `meal_log_count` を widgetキーへ正規化。
+
+### 22.2 iOS実装の是正（必須）
+- Voice Data設定を `AppState` 共有状態として保持し、Chat/MealLogの音声導線を即時ON/OFF連動。
+- Live Activityを `daily_coaching` に加えて `milestone_countdown` まで同期。
+- `AppState` のDB初期化を fail-open 化（永続DB失敗時は in-memory fallback）し、起動時クラッシュを回避。
+- Coach Memoryモデルをbackend旧形式 (`id`/`text`) と新形式 (`memory_id`/`content`) の両方でデコード可能化。
+- 実機運用を強化: `scripts/build.sh` に `--device` / `--destination` を追加。
+- テスト運用警告を解消: `scripts/build.sh` の simulator destination に `arch=$(uname -m)` を明示し、xcodebuild duplicate destination warning を除去。
+- iOS validation警告を解消: iPad supported orientation に `UIInterfaceOrientationPortraitUpsideDown` を追加。
+
+### 22.3 検証結果（2026-02-19）
+- Frontend: `make test` 成功（Unit + Snapshot全通過）
+- Frontend: `./scripts/build.sh build --destination "generic/platform=iOS"` 成功（interface orientation warning解消）
+- Backend: `pytest -q` 成功（`665 passed, 2 skipped`）
+- Backend: `ruff check .` 成功
+
+## 2026-02-19 Stateful Fuzz + PR Gate Integration
+
+### 目的
+- 手動実機依存を減らし、frontend-backend連携の状態遷移バグをPR時点で早期検知する。
+
+### 追加した品質ゲート
+- backend stateful fuzz（Hypothesis RuleBasedStateMachine）を追加。
+  - テスト: `tests/stateful_fuzz/test_api_stateful_fuzz.py`
+  - ランナー: `scripts/run_stateful_fuzz.sh`
+- app側 fullstack deep検証にstateful fuzzを統合。
+  - `make fullstack-verify-deep` は以下を実行:
+    1. backend契約テスト
+    2. backend stateful fuzz
+    3. iOS live integration tests を反復実行
+
+### CI（PR）
+- backend: `.github/workflows/ci.yml` に `stateful-fuzz` job を追加（pull_request時）。
+- app: `.github/workflows/fullstack_verify_deep.yml` を追加し、PRごとに `make fullstack-verify-deep` を実行。
+
+### 実行パラメータ（既定）
+- `FULLSTACK_STATEFUL=1`（deep targetで有効）
+- `FULLSTACK_STATEFUL_EXAMPLES=20`
+- `FULLSTACK_STATEFUL_STEPS=25`
+- `FULLSTACK_ITERATIONS=3`
+
+## 23) 2026-02-19 Coverage Hardening Addendum（実装反映）
+
+### 23.1 追加した連携網羅テスト
+backend `tests/stateful_fuzz/test_api_stateful_fuzz.py` を v2 に拡張し、以下を状態遷移で検証:
+- `state/home`, `state/page/{page_id}`, `state/widget`
+- `chat/send` (text/voice), `chat/history`
+- `account/voice-settings` と voice privacy enforcement
+- `todos/active` + `todos/{id}/action`
+- `onboarding/status` + `onboarding/step`
+- `memory` CRUD, `account/profile` read/write
+- `push/register|unregister`, `live-activity/register|update`
+- `account/export`, `account` delete/cancel
+- `auth/token/refresh`, `auth/token/revoke`
+
+### 23.2 Root fix（新規検出不具合）
+- `POST /auth/token/refresh` の500を修正。
+- 原因: refresh token期限の naive/aware datetime 比較。
+- 対処: timezone-safe正規化を実装し、回帰テストを追加。
+
+### 23.3 Fullstack/CI運用強化
+- app `scripts/fullstack-verify.sh`
+  - contract suite を `20 tests` に拡張（`test_widget_route.py` 追加）
+  - `FULLSTACK_STATEFUL_SEED` 追加
+  - stateful fuzz JUnit出力を保持
+- backend `scripts/run_stateful_fuzz.sh`
+  - `STATEFUL_FUZZ_SEED` / `STATEFUL_FUZZ_JUNIT_XML` 追加
+- CI
+  - backend stateful job: dynamic port + failure artifact upload
+  - app deep workflow: seed注入 + failure artifact upload
+
+### 23.4 検証結果（2026-02-19）
+- `make fullstack-verify-deep`: success
+  - backend contract: `20 passed`
+  - backend stateful fuzz: `1 passed`
+  - iOS live integration: `3/3` pass
+- `make format`: success
+- `make lint`: success
+- backend `pytest -q tests/test_auth_jwt.py`: `19 passed`
+
+### 23.5 参照（公式）
+- Hypothesis stateful testing: https://hypothesis.readthedocs.io/en/latest/stateful.html
+- pytest good integration practices: https://docs.pytest.org/en/stable/explanation/goodpractices.html
+- GitHub Actions artifacts: https://docs.github.com/actions/using-workflows/storing-workflow-data-as-artifacts
+- RFC 8725 (JWT BCP): https://www.rfc-editor.org/rfc/rfc8725
+
+## 24) Remaining Coverage Roadmap (2-stage / Plan only)
+
+> 本節は「残り網羅の実装方針」。このターンではコード実装は行わない。
+
+### Stage A — Deterministic Coverage Foundation
+- 対象: contract/schema, stateful transitions, failure injection, migration compatibility, CI reproducibility
+- タスク: `T172-T178`
+- 完了条件:
+  - API operation coverage 100%
+  - Critical transition coverage >=95%
+  - Deep flake rate <=2%
+  - Reproducibility >=95%
+
+### Stage B — Real-world & Non-deterministic Coverage
+- 対象: 実機APNs/Live Activity, permission branching, lifecycle, LLM outage chaos, soak/concurrency, adversarial security
+- タスク: `T179-T185`
+- 完了条件:
+  - Device E2E success >=99%
+  - Soak重大エラー 0
+  - Unauthorized regressions 0
+  - SSOT weighted coverage score >=98%
+
+### Execution order
+1. Stage Aを完了
+2. Stage Bを連続実行
+3. 各StageのExit Criteria達成をゲート化
+
+### Planning notes
+- 1 PR = 1 intent で分割実装し、可観測性（seed/log/artifact）を必須化。
+- PRでは fast/deep を回し、nightlyで soak/device/security を回す。
+- seed/artifact不足のfailureは pass扱いにしない。

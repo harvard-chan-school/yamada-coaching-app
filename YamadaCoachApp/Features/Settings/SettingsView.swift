@@ -4,279 +4,285 @@ import SwiftUI
 ///
 /// Per SSOT §9: transparent, user-respecting settings.
 struct SettingsView: View {
-    @Environment(AppState.self) private var appState
-    @Environment(\.dismiss) private var dismiss
+  @Environment(AppState.self) private var appState
+  @Environment(\.dismiss) private var dismiss
 
-    var body: some View {
-        NavigationStack {
-            List {
-                Section("Profile") {
-                    NavigationLink {
-                        ProfileEditView()
-                    } label: {
-                        Label("Edit Profile", systemImage: "person.fill")
-                    }
-                    .frame(minHeight: YamadaTheme.minTouchTarget)
+  var body: some View {
+    NavigationStack {
+      List {
+        Section("Profile") {
+          NavigationLink {
+            ProfileEditView()
+          } label: {
+            Label("Edit Profile", systemImage: "person.fill")
+          }
+          .frame(minHeight: YamadaTheme.minTouchTarget)
 
-                    NavigationLink {
-                        ProfileEditView()
-                    } label: {
-                        Label("Goals", systemImage: "target")
-                    }
-                    .frame(minHeight: YamadaTheme.minTouchTarget)
-                }
-
-                Section("AI Coach") {
-                    NavigationLink {
-                        CoachMemoryView()
-                    } label: {
-                        Label("Coach Memory", systemImage: "brain")
-                    }
-                    .frame(minHeight: YamadaTheme.minTouchTarget)
-
-                    NavigationLink {
-                        CoachingStyleView()
-                    } label: {
-                        Label("Coaching Style", systemImage: "sparkles")
-                    }
-                    .frame(minHeight: YamadaTheme.minTouchTarget)
-
-                    NavigationLink {
-                        aiDisclosureView
-                    } label: {
-                        Label("AI Disclosure", systemImage: "info.circle")
-                    }
-                    .frame(minHeight: YamadaTheme.minTouchTarget)
-                }
-
-                Section("Notifications") {
-                    NavigationLink {
-                        NotificationSettingsView()
-                    } label: {
-                        Label("Notification Settings", systemImage: "bell.fill")
-                    }
-                    .frame(minHeight: YamadaTheme.minTouchTarget)
-                }
-
-                Section("Science") {
-                    NavigationLink {
-                        ScienceLibraryView()
-                    } label: {
-                        Label("Science Library", systemImage: "book.fill")
-                    }
-                    .frame(minHeight: YamadaTheme.minTouchTarget)
-                }
-
-                Section("Privacy & Data") {
-                    NavigationLink {
-                        PrivacyDataView()
-                    } label: {
-                        Label("Privacy & Data", systemImage: "lock.fill")
-                    }
-                    .frame(minHeight: YamadaTheme.minTouchTarget)
-                }
-
-                Section {
-                    HStack {
-                        Spacer()
-                        Text("Yamada Coach v1.0.0")
-                            .font(.caption)
-                            .foregroundStyle(.tertiary)
-                        Spacer()
-                    }
-                }
-            }
-            .navigationTitle("Settings")
-            .onAppear {
-                appState.eventLogger.logScreenView("settings", userId: appState.apiConfiguration.userId)
-            }
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") { dismiss() }
-                }
-            }
+          NavigationLink {
+            ProfileEditView()
+          } label: {
+            Label("Goals", systemImage: "target")
+          }
+          .frame(minHeight: YamadaTheme.minTouchTarget)
         }
-    }
 
-    // MARK: - AI Disclosure
+        Section("AI Coach") {
+          NavigationLink {
+            CoachMemoryView()
+          } label: {
+            Label("Coach Memory", systemImage: "brain")
+          }
+          .frame(minHeight: YamadaTheme.minTouchTarget)
 
-    private var aiDisclosureView: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: YamadaTheme.Spacing.md) {
-                Text("How AI Works in This App")
-                    .font(.title3.weight(.semibold))
+          NavigationLink {
+            CoachingStyleView()
+          } label: {
+            Label("Coaching Style", systemImage: "sparkles")
+          }
+          .frame(minHeight: YamadaTheme.minTouchTarget)
 
-                Text("Your coach uses AI to provide personalized nutrition guidance based on scientific research. Here's what you should know:")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-
-                DisclosureItem(
-                    title: "AI-Generated Advice",
-                    text: "Coaching messages are generated by an AI model trained on nutrition science. They are not a substitute for professional medical advice."
-                )
-
-                DisclosureItem(
-                    title: "Your Data",
-                    text: "Your conversations and meal logs are used to personalize your coaching experience. You can view what the coach has learned in Coach Memory."
-                )
-
-                DisclosureItem(
-                    title: "Evidence-Based",
-                    text: "When the coach makes claims, we show the scientific source. Look for the evidence hints in chat messages and explore the Science Library for full details."
-                )
-
-                DisclosureItem(
-                    title: "Limitations",
-                    text: "AI nutrition analysis of photos is an estimate, not a precise measurement. Always consult healthcare professionals for medical conditions."
-                )
-            }
-            .padding(YamadaTheme.Spacing.screenPadding)
+          NavigationLink {
+            aiDisclosureView
+          } label: {
+            Label("AI Disclosure", systemImage: "info.circle")
+          }
+          .frame(minHeight: YamadaTheme.minTouchTarget)
         }
-        .navigationTitle("AI Disclosure")
+
+        Section("Notifications") {
+          NavigationLink {
+            NotificationSettingsView()
+          } label: {
+            Label("Notification Settings", systemImage: "bell.fill")
+          }
+          .frame(minHeight: YamadaTheme.minTouchTarget)
+        }
+
+        Section("Science") {
+          NavigationLink {
+            ScienceLibraryView()
+          } label: {
+            Label("Science Library", systemImage: "book.fill")
+          }
+          .frame(minHeight: YamadaTheme.minTouchTarget)
+        }
+
+        Section("Privacy & Data") {
+          NavigationLink {
+            PrivacyDataView()
+          } label: {
+            Label("Privacy & Data", systemImage: "lock.fill")
+          }
+          .frame(minHeight: YamadaTheme.minTouchTarget)
+        }
+
+        Section {
+          HStack {
+            Spacer()
+            Text("Yamada Coach v1.0.0")
+              .font(.caption)
+              .foregroundStyle(.tertiary)
+            Spacer()
+          }
+        }
+      }
+      .navigationTitle("Settings")
+      .onAppear {
+        appState.eventLogger.logScreenView("settings", userId: appState.apiConfiguration.userId)
+      }
+      .toolbar {
+        ToolbarItem(placement: .topBarTrailing) {
+          Button("Done") { dismiss() }
+        }
+      }
     }
+  }
+
+  // MARK: - AI Disclosure
+
+  private var aiDisclosureView: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: YamadaTheme.Spacing.md) {
+        Text("How AI Works in This App")
+          .font(.title3.weight(.semibold))
+
+        Text(
+          "Your coach uses AI to provide personalized nutrition guidance based on scientific research. Here's what you should know:"
+        )
+        .font(.subheadline)
+        .foregroundStyle(.secondary)
+
+        DisclosureItem(
+          title: "AI-Generated Advice",
+          text:
+            "Coaching messages are generated by an AI model trained on nutrition science. They are not a substitute for professional medical advice."
+        )
+
+        DisclosureItem(
+          title: "Your Data",
+          text:
+            "Your conversations and meal logs are used to personalize your coaching experience. You can view what the coach has learned in Coach Memory."
+        )
+
+        DisclosureItem(
+          title: "Evidence-Based",
+          text:
+            "When the coach makes claims, we show the scientific source. Look for the evidence hints in chat messages and explore the Science Library for full details."
+        )
+
+        DisclosureItem(
+          title: "Limitations",
+          text:
+            "AI nutrition analysis of photos is an estimate, not a precise measurement. Always consult healthcare professionals for medical conditions."
+        )
+      }
+      .padding(YamadaTheme.Spacing.screenPadding)
+    }
+    .navigationTitle("AI Disclosure")
+  }
 }
 
 // MARK: - Coaching Style (§9.2)
 
 /// Allows user to select their preferred coaching communication style.
 struct CoachingStyleView: View {
-    @Environment(AppState.self) private var appState
-    @State private var selectedStyle: CoachingStyle = .balanced
-    @State private var narrativeMode: NarrativeMode = .full
+  @Environment(AppState.self) private var appState
+  @State private var selectedStyle: CoachingStyle = .balanced
+  @State private var narrativeMode: NarrativeMode = .full
 
-    var body: some View {
-        List {
-            Section {
-                ForEach(CoachingStyle.allCases) { style in
-                    Button {
-                        selectedStyle = style
-                        appState.eventLogger.logCoachingStyleChanged(
-                            style: style.rawValue,
-                            userId: appState.apiConfiguration.userId
-                        )
-                    } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(style.title)
-                                    .font(.subheadline.weight(.medium))
-                                    .foregroundStyle(.primary)
-                                Text(style.description)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            if selectedStyle == style {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .foregroundStyle(Color.accentColor)
-                            }
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .frame(minHeight: YamadaTheme.minTouchTarget)
-                }
-            } header: {
-                Text("How should your coach communicate?")
-            } footer: {
-                Text("This affects the tone and detail level of coaching messages.")
+  var body: some View {
+    List {
+      Section {
+        ForEach(CoachingStyle.allCases) { style in
+          Button {
+            selectedStyle = style
+            appState.eventLogger.logCoachingStyleChanged(
+              style: style.rawValue,
+              userId: appState.apiConfiguration.userId
+            )
+          } label: {
+            HStack {
+              VStack(alignment: .leading, spacing: 4) {
+                Text(style.title)
+                  .font(.subheadline.weight(.medium))
+                  .foregroundStyle(.primary)
+                Text(style.description)
+                  .font(.caption)
+                  .foregroundStyle(.secondary)
+              }
+              Spacer()
+              if selectedStyle == style {
+                Image(systemName: "checkmark.circle.fill")
+                  .foregroundStyle(Color.accentColor)
+              }
             }
-
-            // Narrative Mode (§9.2)
-            Section {
-                ForEach(NarrativeMode.allCases) { mode in
-                    Button {
-                        narrativeMode = mode
-                    } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(mode.title)
-                                    .font(.subheadline.weight(.medium))
-                                    .foregroundStyle(.primary)
-                                Text(mode.description)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            if narrativeMode == mode {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .foregroundStyle(Color.accentColor)
-                            }
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .frame(minHeight: YamadaTheme.minTouchTarget)
-                }
-            } header: {
-                Text("Story & Narrative")
-            } footer: {
-                Text("Controls how much storytelling your coach uses in Journey and reflections.")
-            }
+          }
+          .buttonStyle(.plain)
+          .frame(minHeight: YamadaTheme.minTouchTarget)
         }
-        .navigationTitle("Coaching Style")
+      } header: {
+        Text("How should your coach communicate?")
+      } footer: {
+        Text("This affects the tone and detail level of coaching messages.")
+      }
+
+      // Narrative Mode (§9.2)
+      Section {
+        ForEach(NarrativeMode.allCases) { mode in
+          Button {
+            narrativeMode = mode
+          } label: {
+            HStack {
+              VStack(alignment: .leading, spacing: 4) {
+                Text(mode.title)
+                  .font(.subheadline.weight(.medium))
+                  .foregroundStyle(.primary)
+                Text(mode.description)
+                  .font(.caption)
+                  .foregroundStyle(.secondary)
+              }
+              Spacer()
+              if narrativeMode == mode {
+                Image(systemName: "checkmark.circle.fill")
+                  .foregroundStyle(Color.accentColor)
+              }
+            }
+          }
+          .buttonStyle(.plain)
+          .frame(minHeight: YamadaTheme.minTouchTarget)
+        }
+      } header: {
+        Text("Story & Narrative")
+      } footer: {
+        Text("Controls how much storytelling your coach uses in Journey and reflections.")
+      }
     }
+    .navigationTitle("Coaching Style")
+  }
 }
 
 /// Narrative mode — controls story depth (§9.2)
 enum NarrativeMode: String, CaseIterable, Identifiable {
-    case full, light, off
+  case full, light, off
 
-    var id: String { rawValue }
+  var id: String { rawValue }
 
-    var title: String {
-        switch self {
-        case .full: "Full Narrative"
-        case .light: "Light Narrative"
-        case .off: "Data Only"
-        }
+  var title: String {
+    switch self {
+    case .full: "Full Narrative"
+    case .light: "Light Narrative"
+    case .off: "Data Only"
     }
+  }
 
-    var description: String {
-        switch self {
-        case .full: "Rich stories, chapter recaps, and detailed reflections"
-        case .light: "Brief summaries with key highlights"
-        case .off: "Numbers and progress only, no storytelling"
-        }
+  var description: String {
+    switch self {
+    case .full: "Rich stories, chapter recaps, and detailed reflections"
+    case .light: "Brief summaries with key highlights"
+    case .off: "Numbers and progress only, no storytelling"
     }
+  }
 }
 
 enum CoachingStyle: String, CaseIterable, Identifiable {
-    case gentle, balanced, direct
+  case gentle, balanced, direct
 
-    var id: String { rawValue }
+  var id: String { rawValue }
 
-    var title: String {
-        switch self {
-        case .gentle: "Gentle & Supportive"
-        case .balanced: "Balanced"
-        case .direct: "Direct & Concise"
-        }
+  var title: String {
+    switch self {
+    case .gentle: "Gentle & Supportive"
+    case .balanced: "Balanced"
+    case .direct: "Direct & Concise"
     }
+  }
 
-    var description: String {
-        switch self {
-        case .gentle: "Warm encouragement with detailed explanations"
-        case .balanced: "Mix of support and actionable advice"
-        case .direct: "Brief, data-focused feedback"
-        }
+  var description: String {
+    switch self {
+    case .gentle: "Warm encouragement with detailed explanations"
+    case .balanced: "Mix of support and actionable advice"
+    case .direct: "Brief, data-focused feedback"
     }
+  }
 }
 
 // MARK: - Disclosure Item
 
 private struct DisclosureItem: View {
-    let title: String
-    let text: String
+  let title: String
+  let text: String
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(.subheadline.weight(.medium))
-            Text(text)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-        .padding(YamadaTheme.Spacing.cardPadding)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemGroupedBackground))
-        .clipShape(RoundedRectangle(cornerRadius: YamadaTheme.CornerRadius.medium))
+  var body: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Text(title)
+        .font(.subheadline.weight(.medium))
+      Text(text)
+        .font(.caption)
+        .foregroundStyle(.secondary)
     }
+    .padding(YamadaTheme.Spacing.cardPadding)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(Color(.secondarySystemGroupedBackground))
+    .clipShape(RoundedRectangle(cornerRadius: YamadaTheme.CornerRadius.medium))
+  }
 }

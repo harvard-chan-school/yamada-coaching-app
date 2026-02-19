@@ -20,6 +20,7 @@
 		15F32A5335033D05190B4FA4 /* ProfileEditViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2007DCBD36194C8146B1C65 /* ProfileEditViewModelTests.swift */; };
 		18F2E071B0D83A2BDD5744CE /* WeeklyTrendsContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E53D2213E2A67C6B079850FF /* WeeklyTrendsContentView.swift */; };
 		1A2086D86CAB6A7DD8707990 /* APIError.swift in Sources */ = {isa = PBXBuildFile; fileRef = E586883B363EFEA4A1472977 /* APIError.swift */; };
+		1C9D9AAA21F5AA0106796A7F /* LiveActivityWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 603F8D7A1A51123E9D4D7661 /* LiveActivityWidgets.swift */; };
 		1EA701A1354EEAE5BA2585F1 /* FoodSearchResultsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92DACD7D4DBCFC9ED05CC683 /* FoodSearchResultsView.swift */; };
 		21416EBA3D256C3C9425AB0F /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA9238D32705DCF51C59C53F /* APIClient.swift */; };
 		231ACCF9CCA3E1987B3AF4C7 /* MockDataProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBC26EEA0DC09ACF3693901E /* MockDataProvider.swift */; };
@@ -95,6 +96,8 @@
 		D669C6CF22902734E13782BF /* ChatModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CF0436CAF635E3733B66135 /* ChatModels.swift */; };
 		D71624D56F0B49F316C90ACC /* VoiceInputViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F396E131FA332F98C0573AD1 /* VoiceInputViewModelTests.swift */; };
 		D75C8D82948D45968C528DA1 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CA98601516A54ECE55DF57F /* AppState.swift */; };
+		D9CA4671FE6272958BFA007D /* SnapshotTestConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1657EFE306D0F4A14A8E4389 /* SnapshotTestConfig.swift */; };
+		DB205ACCF27B987FAF146A45 /* LiveActivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 874B457F330A8E8E75756F44 /* LiveActivityManager.swift */; };
 		DF517A9607335F6330E3A7EC /* MyStoryContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58C356557AC43AC01AEF63E1 /* MyStoryContentView.swift */; };
 		E0A7264AA451E245F8AF0E50 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D3B51EF84330AE364A5EF85 /* HomeView.swift */; };
 		E6C0D12873B6A7F48973925B /* NotificationSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2986C1572BB1C738FE9CBEC1 /* NotificationSettingsView.swift */; };
@@ -136,6 +139,7 @@
 		07DBE5D6C1F31FB2AC364F2B /* MealLogViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealLogViewModelTests.swift; sourceTree = "<group>"; };
 		083E9B551C454656CBF11831 /* ProactiveSuggestionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProactiveSuggestionView.swift; sourceTree = "<group>"; };
 		09480737F300261032FDBAB7 /* TrustCalibrationModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrustCalibrationModels.swift; sourceTree = "<group>"; };
+		1657EFE306D0F4A14A8E4389 /* SnapshotTestConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnapshotTestConfig.swift; sourceTree = "<group>"; };
 		1909052FCB9933C64C458A38 /* ActiveHabitsViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActiveHabitsViewModelTests.swift; sourceTree = "<group>"; };
 		1AD6550FCB28B422D00282CB /* JourneyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JourneyView.swift; sourceTree = "<group>"; };
 		2221BF1522BCBDFB24614712 /* EvidenceHintViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EvidenceHintViewModelTests.swift; sourceTree = "<group>"; };
@@ -171,6 +175,7 @@
 		5ED2BB2A6D181D5DFEBD5688 /* EvidenceHintViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EvidenceHintViewModel.swift; sourceTree = "<group>"; };
 		5F40E781FEE44DA2C3E14A76 /* YamadaCoachAppTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = YamadaCoachAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		6037B18197129C073F59344E /* HomeState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeState.swift; sourceTree = "<group>"; };
+		603F8D7A1A51123E9D4D7661 /* LiveActivityWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityWidgets.swift; sourceTree = "<group>"; };
 		6216EF487A26615FC9D7CB76 /* DatabaseMigrations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DatabaseMigrations.swift; sourceTree = "<group>"; };
 		63DD785A7C00966E873C722F /* JourneyViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JourneyViewModel.swift; sourceTree = "<group>"; };
 		652FA59943686D409D60FB92 /* YamadaWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = YamadaWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -186,6 +191,7 @@
 		8356FAC27484660FB99DA2D1 /* OnboardingViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingViewModelTests.swift; sourceTree = "<group>"; };
 		83C939850158F5E545E695D2 /* MealAnalysisTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealAnalysisTests.swift; sourceTree = "<group>"; };
 		843A0B729C0D386FCAF4663F /* YamadaTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YamadaTheme.swift; sourceTree = "<group>"; };
+		874B457F330A8E8E75756F44 /* LiveActivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityManager.swift; sourceTree = "<group>"; };
 		88B6F3509E86CFF4E66D2F8D /* EvidenceCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EvidenceCardView.swift; sourceTree = "<group>"; };
 		8D3B51EF84330AE364A5EF85 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		8F13891C820E15EFD149A6FC /* YamadaCoachApp.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = YamadaCoachApp.entitlements; sourceTree = "<group>"; };
@@ -428,6 +434,7 @@
 			isa = PBXGroup;
 			children = (
 				29B886A9DE9395EFE576C4CC /* DailyProgressWidget.swift */,
+				603F8D7A1A51123E9D4D7661 /* LiveActivityWidgets.swift */,
 				3F7C5216A0255AB5693F3DD4 /* YamadaWidget.entitlements */,
 				55C79C00F5B24355175B4DD8 /* YamadaWidgetBundle.swift */,
 			);
@@ -577,6 +584,7 @@
 				74410FD367C11342E5588C23 /* ComponentSnapshotTests.swift */,
 				5E2DDDE235FB3B49FB4EA89D /* HomeViewSnapshotTests.swift */,
 				2CBA34CDB9002682614C4FA1 /* ScreenSnapshotTests.swift */,
+				1657EFE306D0F4A14A8E4389 /* SnapshotTestConfig.swift */,
 			);
 			path = SnapshotTests;
 			sourceTree = "<group>";
@@ -620,6 +628,7 @@
 			children = (
 				826277F9553EEC8AF3B0E6B2 /* ContentGuard.swift */,
 				583226082A77FD8B89C767DB /* HapticManager.swift */,
+				874B457F330A8E8E75756F44 /* LiveActivityManager.swift */,
 				C8853F9FB6D9B3BE4DA5B929 /* WidgetDataManager.swift */,
 			);
 			path = Utilities;
@@ -838,6 +847,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				5E242FD677D4473C715366FE /* DailyProgressWidget.swift in Sources */,
+				1C9D9AAA21F5AA0106796A7F /* LiveActivityWidgets.swift in Sources */,
 				27CC2370C201FB7D809BAC5D /* YamadaWidgetBundle.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -881,6 +891,7 @@
 				3B9F702A62EE5518F6911256 /* JourneyViewModel.swift in Sources */,
 				AD45EAA10E2131FD4CD9FBB6 /* LaunchArguments.swift in Sources */,
 				C3A3933619B33E5CA6C4624C /* LiveActivityAttributes.swift in Sources */,
+				DB205ACCF27B987FAF146A45 /* LiveActivityManager.swift in Sources */,
 				24FB1B44E863294681A285E4 /* LoginView.swift in Sources */,
 				9D9A651AD85E56D381D05939 /* MealAnalysisModels.swift in Sources */,
 				2E621707F87496E108B3B58D /* MealLogView.swift in Sources */,
@@ -930,6 +941,7 @@
 				C90C9050E49EF97C26583E97 /* ComponentSnapshotTests.swift in Sources */,
 				A181FE0EA515C9FE5D073655 /* HomeViewSnapshotTests.swift in Sources */,
 				0460328B16D5E74948F67AA7 /* ScreenSnapshotTests.swift in Sources */,
+				D9CA4671FE6272958BFA007D /* SnapshotTestConfig.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1085,7 +1097,7 @@
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Convert your voice to text for meal logging";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -1164,7 +1176,7 @@
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Convert your voice to text for meal logging";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

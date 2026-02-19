@@ -1,8 +1,8 @@
 # Implementation Tracker — yamada_coaching_app (iOS SwiftUI)
 
 > SSOT: `md_files/uiux_specs/uiux_spec_v3_0.md`
-> Last updated: 2026-02-19 (Phase 7 進行中 — SSOT v3.0 徹底レビュー116件→68タスク)
-> BUILD: SUCCEEDED | Tests: スナップショット再録画必要
+> Last updated: 2026-02-19 (Phase 7.1 Hardening完了 — 実装差分 + テスト基盤安定化反映)
+> BUILD: SUCCEEDED | Tests: Unit+Snapshot+E2E回帰すべて成功（2026-02-19）
 > Swiftファイル: ~80+, コード行: ~12,000+
 > **SSOT v3.0 適合率**: Phase 6で表面準拠。Phase 7で行動科学UX深化 (68タスク: T94-T161)
 
@@ -34,7 +34,7 @@
 | **F18** | Chat: History Loading | §4 | Done | Done | Done | Done | Done | Done | Done | Done | ChatViewModel MVVM化完了 |
 | **F19** | MealLog: Mode Picker (3 modes) | §7 | Done | Done | Done | N/A | N/A | Done | Done | Done | photo/voice/search segmented picker |
 | **F20** | MealLog: Camera/Gallery | §7.1 | Done | Done | Done | Done | Done | N/A | Done | Done | photo_taken イベント。実機動作確認済み |
-| **F21** | MealLog: Voice Input | §7.2 | Done | Done | Done | N/A | N/A | N/A | Done | Done | AVAudioRecorder方式。2回失敗→テキストフォールバック(T76) ✅ |
+| **F21** | MealLog: Voice Input | §7.2 | Done | Done | Done | N/A | N/A | N/A | Done | Done | SpeechAnalyzer(iOS26+)優先 + SFSpeechRecognizer fallback。2回失敗→テキストフォールバック(T76) ✅ |
 | **F22** | MealLog: Text Search | §7.3 | Done | Done | Done | Done | Done | Done | Done | Done | logSearchQuery(T77), Jumpstart Prompts(T93) ✅ |
 | **F23** | MealLog: SSE Progress | §7.4 | Done | Done | Done | Done | Done | Done | Done | Done | 4ステージ + client-side simulation |
 | **F24** | MealLog: Nutrition Result | §7.5 | Done | Done | Done | Done | Done | Done | Done | Done | 時間帯picker(T63), Praise具体化(T83) ✅ |
@@ -55,7 +55,7 @@
 | **F39** | Local DB (GRDB) | - | Done | N/A | N/A | N/A | N/A | N/A | N/A | Done | DatabaseManager + stale-while-revalidate |
 | **F40** | Meal Analysis API統合 | §7 | Done | N/A | N/A | Done | N/A | N/A | Done | Done | 重複エンドポイント整理(T89) ✅ |
 | **F41** | Push Notifications | §10 | Done | Done | Done | Done | N/A | N/A | Done | Done | push_permission + notification イベント |
-| **F42** | Live Activity / Widget | §10 | Done | Done | Done | Done | Done | N/A | Done | Done | WidgetDataManager + App Group |
+| **F42** | Live Activity / Widget | §10 | Done | Done | Done | Done | Done | N/A | Done | Done | LiveActivityManager + WidgetDataManager + App Group + backend live-activity API |
 | **F43** | Accessibility (WCAG 2.2) | §13 | N/A | Done | N/A | N/A | N/A | N/A | N/A | Done | Dynamic Type完全対応(T86), Reduced Motion(T67) ✅ |
 | **F44** | Dark Mode | §14 | Done | Done | N/A | N/A | N/A | N/A | N/A | Done | セマンティックカラー完了 |
 
@@ -438,7 +438,7 @@ python -m apps.freeform_usda_meal_analysis_api.main
 | 2026-02-18 | T29 F38 Auth Login: LoginView + AuthViewModel + authenticate API + RootView 3分岐(login/onboarding/main) + 10テスト。324テスト |
 | 2026-02-18 | T30 F40-F41 詳細Events: 9つの新イベント(analysis_started/progress/complete/error/voice_transcript + push_permission_requested/result/received/tapped) + MealLogVM/NotificationManager接続 + 9テスト。333テスト |
 | 2026-02-18 | T31 F29+F35 Science Library + Celebration API: fetchScienceLibrary + ScienceLibraryView動的ロード + reportCelebration + authenticate + confirmMealAPI + 5テスト。338テスト |
-| 2026-02-18 | T32 F42 Widget Data接続: WidgetDataManager + App Group UserDefaults + TimelineProvider→sharedDefaults + HomeVM→updateWidgetData + WidgetCenter.reloadTimelines。338テスト |
+| 2026-02-18 | T32 F42 Widget Data接続: LiveActivityManager + WidgetDataManager + App Group + backend live-activity API UserDefaults + TimelineProvider→sharedDefaults + HomeVM→updateWidgetData + WidgetCenter.reloadTimelines。338テスト |
 | 2026-02-18 | SnapshotTest拡充: ComponentSnapshotTests +16テスト (SkeletonCard/View + EvidenceCard Strong/Emerging + FoodSearch 3バリアント + NutritionResult/WithWarnings + CelebrationWarm + EvidenceStrength x3 + NutritionSummaryCard + FocusCard CoachFeedback/Celebration)。354テスト |
 | 2026-02-18 | **Phase 2 バックエンド実接続 (T33-T37)**: T33 Auth修正(userId+token) + T34 AppEnvironment環境切替 + T35 E2E接続テスト(8/10エンドポイントOK) + T36 実レスポンスデコード検証(6モデル修正) + T37 Meal Analysis API接続(DishResult.dishName optional化, top_k修正)。350テスト |
 | 2026-02-18 | 未解決TODO一括対処: FocusCardView onAction + ProactiveSuggestionView onAct/onDismiss + EventLogger convenience methods(logFocusCardAction/logProactiveSuggestionActed/Dismissed) + Backend journey page_id追加 + ドキュメント更新。350テスト |
@@ -450,3 +450,60 @@ python -m apps.freeform_usda_meal_analysis_api.main
 | 2026-02-19 | **Phase 6 P1完了 (T65-T81)**: TabBar大型化+バッジ + Reduced Motion + exposureId + Authority Hint具体化 + Milestone Identity + Science Library Journey統合 + Coaching Style + Dietary Prefs + Notification Freq + Meal Events + Voice Fallback + Permission Priming + CSAT + Focus Card Swipe + Habit Celebration |
 | 2026-02-19 | **Phase 6 P2完了 (T82-T93)**: AI pace計算 + Praise具体化 + Chapter expand + Recovery narrative + Dynamic Type + CHHapticEngine 3-pulse + Stale indicator + API cleanup + Onboarding optional + Implementation Intention + Bookend tomorrowTip + Contextual Prompts。**全37ギャップ修正完了。SSOT v3.0 100%準拠達成。** |
 | 2026-02-19 | **Phase 7 開始**: 5エージェント並列徹底レビューで116件の深部ギャップ発見。68タスク (T94-T161) に整理: P0 Critical 12件 (Compassionate Streak/Evidence 3-Layer/Celebration/Trust Calibration/Recovery/Chat UX) + P1 High 18件 + P2 Medium 25件 + P3 Low 13件。SHARED_TASK_NOTES.md Priority K に全タスク定義。 |
+| 2026-02-19 | **Hardening追補 (T169-T171)**: Live Activity register を `user_id + activity_type` upsert化（token rotation耐性）、Voice Data設定API(`/account/voice-settings`) + `/chat/send` 強制適用、iOS dev host解決を env/UserDefaults優先に更新。Backend migration追加。 |
+| 2026-02-19 | **Remediation 完了 (API契約/基盤整合)**: `/account/profile` 実装、Memory CRUD互換 (`POST /memory`, `PUT/DELETE /memory/{id}`)、`/nutrition/confirm` 実装、`/push/register` `environment` alias対応、`/state/widget` キー正規化、iOS Voice設定の全画面連動、Live Activity `milestone_countdown` 対応、DB初期化 fail-open 化、実機build script拡張。Frontend `make test` / Backend `pytest -q` / `ruff check` 全成功。 |
+| 2026-02-19 | **Verification hardening**: iPad向けorientationを4方向化（`PortraitUpsideDown` 追加）して generic iOS validation warning を解消。`scripts/build.sh` の simulator destination に `arch=$(uname -m)` を明示し duplicate destination warning を解消。`make test` と `./scripts/build.sh build --destination \"generic/platform=iOS\"` を再実行して成功。 |
+| 2026-02-19 | **Toolchain hardening (lint/format)**: `make lint`/`make format` を `xcrun swift-format` 固定に変更（PATH上の旧swift-format誤使用を排除）。`scripts/lint.sh`/`scripts/format.sh`/`scripts/bootstrap-tools.sh` と `.swift-format` を追加。Snapshot基盤にVoice設定固定を追加し `testMealLogView` の基準画像を更新。`make lint`/`make format`/`make test` 全成功。 |
+
+---
+
+## 2026-02-19 Hotfix/Hardening Summary
+
+### Frontend
+- Live Activityのライフサイクル管理（request/update/push token登録）を実装。
+- Widget MediumをSSOT準拠表示（Day + Today's Focus）へ更新。
+- Voice STTを `SpeechAnalyzer` 優先に改修し、旧OS/失敗時のfallbackを維持。
+- Settings > Privacy に Voice Data設定（Enable Voice Input / Store Voice Metadata）を追加し、backend設定と同期。
+- Snapshotテストの非決定性を解消（fixed viewport + 明示recordモード）。
+
+### Backend連携前提でのiOS更新
+- `/live-activity/register` `/live-activity/update` APIを `APIClient` に追加。
+- AppStateへ `liveActivityManager` を注入し、Home state更新と同期。
+- `APIConfiguration` の `devHost` を `YAMADA_DEV_HOST` / `UserDefaults(dev_api_host)` 優先で解決。
+
+### Backend hardening（追加）
+- `/live-activity/register` を冪等upsert化し、token rotation時に同一 registration を更新。
+- `/account/voice-settings` GET/PUT追加、`voice_data_enabled` / `voice_meta_enabled` を `user_control_settings` に永続化。
+- `/chat/send` で voice設定を強制適用（voice無効時403、voice_meta無効時は非保存）。
+- Alembic migration: `20260219_add_voice_data_controls.py` を追加。
+
+### 検証
+- `make test` (`xcodebuild test -scheme YamadaCoachApp`) 成功
+- `xcodebuild test -only-testing:YamadaCoachAppSnapshotTests` 成功（39/39）
+- `ruff check .` 成功
+- `pytest -q` 成功（658 passed, 2 skipped）
+### 2026-02-19 Lint baseline運用安定化
+- `.swiftlint.base.yml` + `.swiftlint.yml` の2層構成へ移行。
+- `scripts/update-swiftlint-baseline.sh` と `make lint-baseline` を追加し、既存負債管理と新規違反検知を分離。
+- `scripts/lint.sh` / `scripts/format.sh` の既定対象に `Widgets/` を追加。
+- `CI=true` では swiftlint 未導入をエラー化。
+- `make lint` / `make format` 成功。
+
+## 2026-02-19 Coverage Hardening Addendum (Stateful Fuzz v2)
+
+- Stateful fuzzをfrontend依存の主要遷移まで拡張（state/page, widget, todos, onboarding, push/live activity, account privacy, auth refresh/revoke, voice privacy分岐）。
+- 新規検出不具合を根本修正: `/auth/token/refresh` の naive/aware datetime比較による500を timezone-safe 比較へ修正。
+- 回帰テスト追加: `tests/test_auth_jwt.py::test_refresh_endpoint_accepts_naive_expiry_timestamp`。
+- fullstack/CI運用を強化:
+  - app `scripts/fullstack-verify.sh`: `FULLSTACK_STATEFUL_SEED`, JUnit出力, stateful deps lazy install
+  - backend `scripts/run_stateful_fuzz.sh`: `STATEFUL_FUZZ_SEED`, `STATEFUL_FUZZ_JUNIT_XML`
+  - backend CI: stateful jobの動的ポート化 + failure artifact upload
+  - app CI: deep workflowにseed注入 + failure artifact upload
+- 再検証: `make fullstack-verify-deep`（contract 20 pass / stateful 1 pass / iOS live 3反復 pass）、`make lint` / `make format` pass。
+
+## 2026-02-19 Remaining Coverage Roadmap (2-stage / Plan only)
+
+- **Phase A (T172-T178)**: deterministic coverage foundation（contract/schema/stateful/fault/migration/CI reproducibility）。
+- **Phase B (T179-T185)**: real-world coverage expansion（device/APNs/lifecycle/LLM outage/soak/security）。
+- 実行順序は A → B の連続実行。各Phaseは Exit Criteria 達成で次へ進む。
+- これは方針定義であり、実装着手は次サイクル。

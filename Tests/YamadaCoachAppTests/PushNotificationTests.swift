@@ -1,202 +1,203 @@
 import XCTest
+
 @testable import YamadaCoachApp
 
 final class PushNotificationTests: XCTestCase {
 
-    // MARK: - NotificationSettings
+  // MARK: - NotificationSettings
 
-    func testNotificationSettingsDefaultValues() {
-        let settings = NotificationSettings()
-        XCTAssertTrue(settings.mealReminders)
-        XCTAssertTrue(settings.habitReminders)
-        XCTAssertTrue(settings.coachMessages)
-        XCTAssertTrue(settings.quietHoursEnabled)
-        XCTAssertEqual(settings.quietStartHour, 22)
-        XCTAssertEqual(settings.quietStartMinute, 0)
-        XCTAssertEqual(settings.quietEndHour, 7)
-        XCTAssertEqual(settings.quietEndMinute, 0)
-    }
+  func testNotificationSettingsDefaultValues() {
+    let settings = NotificationSettings()
+    XCTAssertTrue(settings.mealReminders)
+    XCTAssertTrue(settings.habitReminders)
+    XCTAssertTrue(settings.coachMessages)
+    XCTAssertTrue(settings.quietHoursEnabled)
+    XCTAssertEqual(settings.quietStartHour, 22)
+    XCTAssertEqual(settings.quietStartMinute, 0)
+    XCTAssertEqual(settings.quietEndHour, 7)
+    XCTAssertEqual(settings.quietEndMinute, 0)
+  }
 
-    func testNotificationSettingsCodable() throws {
-        var settings = NotificationSettings()
-        settings.mealReminders = false
-        settings.quietStartHour = 21
-        settings.quietStartMinute = 30
-        settings.quietEndHour = 6
-        settings.quietEndMinute = 45
+  func testNotificationSettingsCodable() throws {
+    var settings = NotificationSettings()
+    settings.mealReminders = false
+    settings.quietStartHour = 21
+    settings.quietStartMinute = 30
+    settings.quietEndHour = 6
+    settings.quietEndMinute = 45
 
-        let encoder = JSONEncoder()
-        let data = try encoder.encode(settings)
+    let encoder = JSONEncoder()
+    let data = try encoder.encode(settings)
 
-        let decoder = JSONDecoder()
-        let decoded = try decoder.decode(NotificationSettings.self, from: data)
+    let decoder = JSONDecoder()
+    let decoded = try decoder.decode(NotificationSettings.self, from: data)
 
-        XCTAssertEqual(decoded, settings)
-        XCTAssertFalse(decoded.mealReminders)
-        XCTAssertEqual(decoded.quietStartHour, 21)
-        XCTAssertEqual(decoded.quietStartMinute, 30)
-        XCTAssertEqual(decoded.quietEndHour, 6)
-        XCTAssertEqual(decoded.quietEndMinute, 45)
-    }
+    XCTAssertEqual(decoded, settings)
+    XCTAssertFalse(decoded.mealReminders)
+    XCTAssertEqual(decoded.quietStartHour, 21)
+    XCTAssertEqual(decoded.quietStartMinute, 30)
+    XCTAssertEqual(decoded.quietEndHour, 6)
+    XCTAssertEqual(decoded.quietEndMinute, 45)
+  }
 
-    func testNotificationSettingsPersistence() {
-        // Clear any existing saved settings
-        UserDefaults.standard.removeObject(forKey: "com.yamadacoach.notificationSettings")
+  func testNotificationSettingsPersistence() {
+    // Clear any existing saved settings
+    UserDefaults.standard.removeObject(forKey: "com.yamadacoach.notificationSettings")
 
-        var settings = NotificationSettings()
-        settings.coachMessages = false
-        settings.quietHoursEnabled = false
-        settings.save()
+    var settings = NotificationSettings()
+    settings.coachMessages = false
+    settings.quietHoursEnabled = false
+    settings.save()
 
-        let loaded = NotificationSettings.load()
-        XCTAssertFalse(loaded.coachMessages)
-        XCTAssertFalse(loaded.quietHoursEnabled)
-        XCTAssertTrue(loaded.mealReminders)
+    let loaded = NotificationSettings.load()
+    XCTAssertFalse(loaded.coachMessages)
+    XCTAssertFalse(loaded.quietHoursEnabled)
+    XCTAssertTrue(loaded.mealReminders)
 
-        // Cleanup
-        UserDefaults.standard.removeObject(forKey: "com.yamadacoach.notificationSettings")
-    }
+    // Cleanup
+    UserDefaults.standard.removeObject(forKey: "com.yamadacoach.notificationSettings")
+  }
 
-    func testNotificationSettingsLoadDefaultsWhenNoSavedData() {
-        UserDefaults.standard.removeObject(forKey: "com.yamadacoach.notificationSettings")
+  func testNotificationSettingsLoadDefaultsWhenNoSavedData() {
+    UserDefaults.standard.removeObject(forKey: "com.yamadacoach.notificationSettings")
 
-        let loaded = NotificationSettings.load()
-        XCTAssertEqual(loaded, NotificationSettings())
-    }
+    let loaded = NotificationSettings.load()
+    XCTAssertEqual(loaded, NotificationSettings())
+  }
 
-    // MARK: - NotificationCategory
+  // MARK: - NotificationCategory
 
-    func testNotificationCategoryRawValues() {
-        XCTAssertEqual(NotificationCategory.mealReminder.rawValue, "MEAL_REMINDER")
-        XCTAssertEqual(NotificationCategory.habitCheckIn.rawValue, "HABIT_CHECK_IN")
-        XCTAssertEqual(NotificationCategory.coachMessage.rawValue, "COACH_MESSAGE")
-        XCTAssertEqual(NotificationCategory.celebration.rawValue, "CELEBRATION")
-        XCTAssertEqual(NotificationCategory.weeklyReport.rawValue, "WEEKLY_REPORT")
-    }
+  func testNotificationCategoryRawValues() {
+    XCTAssertEqual(NotificationCategory.mealReminder.rawValue, "MEAL_REMINDER")
+    XCTAssertEqual(NotificationCategory.habitCheckIn.rawValue, "HABIT_CHECK_IN")
+    XCTAssertEqual(NotificationCategory.coachMessage.rawValue, "COACH_MESSAGE")
+    XCTAssertEqual(NotificationCategory.celebration.rawValue, "CELEBRATION")
+    XCTAssertEqual(NotificationCategory.weeklyReport.rawValue, "WEEKLY_REPORT")
+  }
 
-    func testNotificationCategoryAllCases() {
-        XCTAssertEqual(NotificationCategory.allCases.count, 5)
-    }
+  func testNotificationCategoryAllCases() {
+    XCTAssertEqual(NotificationCategory.allCases.count, 5)
+  }
 
-    // MARK: - NotificationAction
+  // MARK: - NotificationAction
 
-    func testNotificationActionRawValues() {
-        XCTAssertEqual(NotificationAction.logMeal.rawValue, "LOG_MEAL_ACTION")
-        XCTAssertEqual(NotificationAction.completeHabit.rawValue, "COMPLETE_HABIT_ACTION")
-        XCTAssertEqual(NotificationAction.reply.rawValue, "REPLY_ACTION")
-        XCTAssertEqual(NotificationAction.dismiss.rawValue, "DISMISS_ACTION")
-    }
+  func testNotificationActionRawValues() {
+    XCTAssertEqual(NotificationAction.logMeal.rawValue, "LOG_MEAL_ACTION")
+    XCTAssertEqual(NotificationAction.completeHabit.rawValue, "COMPLETE_HABIT_ACTION")
+    XCTAssertEqual(NotificationAction.reply.rawValue, "REPLY_ACTION")
+    XCTAssertEqual(NotificationAction.dismiss.rawValue, "DISMISS_ACTION")
+  }
 
-    // MARK: - NotificationAuthorizationStatus
+  // MARK: - NotificationAuthorizationStatus
 
-    func testAuthorizationStatusDisplayText() {
-        XCTAssertEqual(NotificationAuthorizationStatus.notDetermined.displayText, "Not Set")
-        XCTAssertEqual(NotificationAuthorizationStatus.authorized.displayText, "Enabled")
-        XCTAssertEqual(NotificationAuthorizationStatus.denied.displayText, "Disabled")
-        XCTAssertEqual(NotificationAuthorizationStatus.provisional.displayText, "Provisional")
-    }
+  func testAuthorizationStatusDisplayText() {
+    XCTAssertEqual(NotificationAuthorizationStatus.notDetermined.displayText, "Not Set")
+    XCTAssertEqual(NotificationAuthorizationStatus.authorized.displayText, "Enabled")
+    XCTAssertEqual(NotificationAuthorizationStatus.denied.displayText, "Disabled")
+    XCTAssertEqual(NotificationAuthorizationStatus.provisional.displayText, "Provisional")
+  }
 
-    func testAuthorizationStatusIsEnabled() {
-        XCTAssertFalse(NotificationAuthorizationStatus.notDetermined.isEnabled)
-        XCTAssertTrue(NotificationAuthorizationStatus.authorized.isEnabled)
-        XCTAssertFalse(NotificationAuthorizationStatus.denied.isEnabled)
-        XCTAssertTrue(NotificationAuthorizationStatus.provisional.isEnabled)
-    }
+  func testAuthorizationStatusIsEnabled() {
+    XCTAssertFalse(NotificationAuthorizationStatus.notDetermined.isEnabled)
+    XCTAssertTrue(NotificationAuthorizationStatus.authorized.isEnabled)
+    XCTAssertFalse(NotificationAuthorizationStatus.denied.isEnabled)
+    XCTAssertTrue(NotificationAuthorizationStatus.provisional.isEnabled)
+  }
 
-    // MARK: - PushTokenRegistrationRequest
+  // MARK: - PushTokenRegistrationRequest
 
-    func testPushTokenRegistrationRequestEncoding() throws {
-        let request = PushTokenRegistrationRequest(
-            userId: "test_user",
-            deviceToken: "abc123def456",
-            environment: "sandbox"
-        )
+  func testPushTokenRegistrationRequestEncoding() throws {
+    let request = PushTokenRegistrationRequest(
+      userId: "test_user",
+      deviceToken: "abc123def456",
+      environment: "sandbox"
+    )
 
-        let encoder = JSONEncoder()
-        let data = try encoder.encode(request)
-        let dict = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+    let encoder = JSONEncoder()
+    let data = try encoder.encode(request)
+    let dict = try JSONSerialization.jsonObject(with: data) as? [String: Any]
 
-        XCTAssertEqual(dict?["user_id"] as? String, "test_user")
-        XCTAssertEqual(dict?["device_token"] as? String, "abc123def456")
-        XCTAssertEqual(dict?["platform"] as? String, "ios")
-        XCTAssertEqual(dict?["environment"] as? String, "sandbox")
-    }
+    XCTAssertEqual(dict?["user_id"] as? String, "test_user")
+    XCTAssertEqual(dict?["device_token"] as? String, "abc123def456")
+    XCTAssertEqual(dict?["platform"] as? String, "ios")
+    XCTAssertEqual(dict?["environment"] as? String, "sandbox")
+  }
 
-    // MARK: - NotificationManager (unit-testable parts)
+  // MARK: - NotificationManager (unit-testable parts)
 
-    @MainActor
-    func testNotificationManagerInitialState() {
-        let manager = NotificationManager()
-        XCTAssertEqual(manager.authorizationStatus, .notDetermined)
-        XCTAssertNil(manager.deviceToken)
-    }
+  @MainActor
+  func testNotificationManagerInitialState() {
+    let manager = NotificationManager()
+    XCTAssertEqual(manager.authorizationStatus, .notDetermined)
+    XCTAssertNil(manager.deviceToken)
+  }
 
-    @MainActor
-    func testNotificationManagerDeviceTokenHandling() {
-        let manager = NotificationManager()
-        let tokenData = Data([0xAB, 0xCD, 0xEF, 0x01, 0x23])
-        manager.handleDeviceToken(tokenData)
-        XCTAssertEqual(manager.deviceToken, "abcdef0123")
-    }
+  @MainActor
+  func testNotificationManagerDeviceTokenHandling() {
+    let manager = NotificationManager()
+    let tokenData = Data([0xAB, 0xCD, 0xEF, 0x01, 0x23])
+    manager.handleDeviceToken(tokenData)
+    XCTAssertEqual(manager.deviceToken, "abcdef0123")
+  }
 
-    @MainActor
-    func testNotificationManagerTokenRegistrationFailure() {
-        let manager = NotificationManager()
-        let tokenData = Data([0xAB, 0xCD])
-        manager.handleDeviceToken(tokenData)
-        XCTAssertNotNil(manager.deviceToken)
+  @MainActor
+  func testNotificationManagerTokenRegistrationFailure() {
+    let manager = NotificationManager()
+    let tokenData = Data([0xAB, 0xCD])
+    manager.handleDeviceToken(tokenData)
+    XCTAssertNotNil(manager.deviceToken)
 
-        manager.handleTokenRegistrationFailure(APIError.networkError(URLError(.notConnectedToInternet)))
-        XCTAssertNil(manager.deviceToken)
-    }
+    manager.handleTokenRegistrationFailure(APIError.networkError(URLError(.notConnectedToInternet)))
+    XCTAssertNil(manager.deviceToken)
+  }
 
-    @MainActor
-    func testNotificationManagerQuietHoursOvernight() {
-        let manager = NotificationManager()
-        manager.settings.quietHoursEnabled = true
-        manager.settings.quietStartHour = 22
-        manager.settings.quietStartMinute = 0
-        manager.settings.quietEndHour = 7
-        manager.settings.quietEndMinute = 0
+  @MainActor
+  func testNotificationManagerQuietHoursOvernight() {
+    let manager = NotificationManager()
+    manager.settings.quietHoursEnabled = true
+    manager.settings.quietStartHour = 22
+    manager.settings.quietStartMinute = 0
+    manager.settings.quietEndHour = 7
+    manager.settings.quietEndMinute = 0
 
-        // quiet hours check depends on current time — just verify no crash
-        _ = manager.isInQuietHours()
-    }
+    // quiet hours check depends on current time — just verify no crash
+    _ = manager.isInQuietHours()
+  }
 
-    @MainActor
-    func testNotificationManagerQuietHoursDisabled() {
-        let manager = NotificationManager()
-        manager.settings.quietHoursEnabled = false
-        XCTAssertFalse(manager.isInQuietHours())
-    }
+  @MainActor
+  func testNotificationManagerQuietHoursDisabled() {
+    let manager = NotificationManager()
+    manager.settings.quietHoursEnabled = false
+    XCTAssertFalse(manager.isInQuietHours())
+  }
 
-    @MainActor
-    func testNotificationManagerCategoryEnabled() {
-        let manager = NotificationManager()
-        manager.settings.mealReminders = true
-        manager.settings.habitReminders = false
-        manager.settings.coachMessages = true
+  @MainActor
+  func testNotificationManagerCategoryEnabled() {
+    let manager = NotificationManager()
+    manager.settings.mealReminders = true
+    manager.settings.habitReminders = false
+    manager.settings.coachMessages = true
 
-        XCTAssertTrue(manager.isCategoryEnabled(.mealReminder))
-        XCTAssertFalse(manager.isCategoryEnabled(.habitCheckIn))
-        XCTAssertTrue(manager.isCategoryEnabled(.coachMessage))
-        XCTAssertTrue(manager.isCategoryEnabled(.celebration))
-        XCTAssertTrue(manager.isCategoryEnabled(.weeklyReport))
-    }
+    XCTAssertTrue(manager.isCategoryEnabled(.mealReminder))
+    XCTAssertFalse(manager.isCategoryEnabled(.habitCheckIn))
+    XCTAssertTrue(manager.isCategoryEnabled(.coachMessage))
+    XCTAssertTrue(manager.isCategoryEnabled(.celebration))
+    XCTAssertTrue(manager.isCategoryEnabled(.weeklyReport))
+  }
 
-    @MainActor
-    func testNotificationManagerSettingsAutoSave() {
-        // Clean up
-        UserDefaults.standard.removeObject(forKey: "com.yamadacoach.notificationSettings")
+  @MainActor
+  func testNotificationManagerSettingsAutoSave() {
+    // Clean up
+    UserDefaults.standard.removeObject(forKey: "com.yamadacoach.notificationSettings")
 
-        let manager = NotificationManager()
-        manager.settings.mealReminders = false
+    let manager = NotificationManager()
+    manager.settings.mealReminders = false
 
-        // Verify the settings were saved
-        let loaded = NotificationSettings.load()
-        XCTAssertFalse(loaded.mealReminders)
+    // Verify the settings were saved
+    let loaded = NotificationSettings.load()
+    XCTAssertFalse(loaded.mealReminders)
 
-        // Cleanup
-        UserDefaults.standard.removeObject(forKey: "com.yamadacoach.notificationSettings")
-    }
+    // Cleanup
+    UserDefaults.standard.removeObject(forKey: "com.yamadacoach.notificationSettings")
+  }
 }

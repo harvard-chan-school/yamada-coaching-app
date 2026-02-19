@@ -1,0 +1,7 @@
+INFO:     Started server process [81403]
+INFO:     Waiting for application startup.
+2026-02-19 18:01:25,807 WARNING core.config: STATE_EXPERIMENT_KEYS is not set; experiments will be disabled.
+INFO:     Application startup complete.
+ERROR:    [Errno 48] error while attempting to bind on address ('127.0.0.1', 18000): [errno 48] address already in use
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.

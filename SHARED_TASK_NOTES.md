@@ -19,7 +19,7 @@
 - **Phase 5 完了**: 実機テスト + Real API接続 (Camera→AI分析→栄養表示 動作確認)
 - **Phase 6 完了**: SSOT v3.0 初回準拠 — 37ギャップ修正完了 (T57-T93)
 - **Phase 7 進行中**: SSOT v3.0 徹底レビュー — 5エージェント並列レビューで116件のギャップ発見 → 68タスク (T94-T161)
-- テスト: スナップショット再録画が必要（Phase 6変更に起因）
+- テスト: Snapshot基盤を固定viewport + 明示recordモードへ更新済み（2026-02-19）
 - バックエンド: Coaching API (192.168.11.24:8000) + Meal API (192.168.11.24:8001)
 - 認証: CryptoKit HMAC-SHA256 実装済み (authSecret = dev-secret-key-yamada-2026)
 - **現状**: Phase 7 — 行動科学ベースUX深化 (Compassionate Streak / Evidence 3-Layer / Trust Calibration / Recovery Flow)
@@ -466,3 +466,239 @@ P2 (T124-T148) — 完全準拠
 P3 (T149-T161) — 将来対応
   必要に応じて順次実装
 ```
+
+---
+
+## Phase 7.1 Hardening Checkpoint (2026-02-19)
+
+### 実装完了タスク（横断）
+| ID | Task | Status | Notes |
+|----|------|--------|-------|
+| T162 | Live Activity 実運用接続 (ActivityKit + backend register/update) | done | iOS側 `LiveActivityManager` 追加、backend `widget` 連携完了 |
+| T163 | Widget MediumをSSOT準拠 (Day + Today's Focus) | done | shared defaults拡張 + widget表示更新 |
+| T164 | Voice STTをSpeechAnalyzer優先へ | done | iOS26+ `SpeechAnalyzer`、失敗時 `SFSpeechRecognizer` fallback |
+| T165 | Snapshotテスト基盤を非決定性排除へ修正 | done | fixed viewport化、record mode明示制御 |
+| T166 | 認証 hardening（JWT匿名バイパス廃止） | done | `core/auth.py` 修正 + JWT/BOLAテスト修正 |
+| T167 | APNs outbox degraded-mode運用 | done | `APNS_SENDER_MODE=auto` + credential検知 |
+| T168 | Onboarding KPI実測優先化 | done | `score_onboarding.py` をイベント起点で厳密化 |
+| T169 | Live Activity register冪等化 | done | `/live-activity/register` を `user_id + activity_type` upsert化。token rotation時の重複登録/上限枯渇を防止 |
+| T170 | Voice Data設定の永続化+強制適用 | done | `/account/voice-settings` GET/PUT追加。`voice_data_enabled=false` は voice送信を403、`voice_meta_enabled=false` は `voice_meta` 非保存 |
+| T171 | 実機接続運用のhost解決改善 | done | `YAMADA_DEV_HOST` → `UserDefaults(dev_api_host)` → fallback の順でdev host解決 |
+
+### 検証結果
+- Frontend: `make test`（`xcodebuild test`）成功
+- Frontend: `YamadaCoachAppSnapshotTests` 39件すべて成功
+- Backend: `ruff check .` 成功
+- Backend: `pytest -q` 成功（658 passed, 2 skipped）
+
+### 次サイクル開始条件
+1. Live Activity push実機検証（APNs credentialsあり環境）
+2. Snapshot `isRecording` 非推奨API置換（`withSnapshotTesting` へ移行）
+3. backend unittestの外部依存（LLM API call）をモック化しCI時間を短縮
+
+---
+
+## 2026-02-19 Remediation Update (Frontend + Backend)
+
+### 修正完了（仕様差分の根本対処）
+- `GET/PUT /account/profile` をbackendへ実装し、iOS Profile編集の実API保存を有効化。
+- Coach Memory CRUDを仕様契約に整合:
+  - `POST /memory`
+  - `PUT /memory/{item_id}`
+  - `DELETE /memory/{item_id}`
+  - 既存 `/memory/items/*` は互換維持。
+- `POST /nutrition/confirm` を実装し、`MEAL_LOGGED` イベント反映まで接続。
+- `POST /push/register` で `environment` (iOS送信) を `apns_env` aliasとして受理。
+- `/state/widget` で `logging_streak_7d` / `meal_log_count` を `streak_days` / `meals_logged_today` に正規化。
+- iOS `AppState` のDB初期化を fail-open 化（永続DB失敗時は in-memory fallback）。
+- iOS Voice Data設定をグローバル状態化し、`Chat` / `MealLog` の音声導線を即時ON/OFF連動。
+- Live Activityを `daily_coaching` + `milestone_countdown` 両対応へ拡張（backend register/update同期）。
+- Coach Memoryモデルを互換デコード化（`memory_id/content` と `id/text` の両方を受理）。
+- 実機運用向けに `scripts/build.sh` を拡張（`--device`, `--destination`, signing切替）。
+- テスト運用警告を解消: `scripts/build.sh` の simulator destination に `arch=$(uname -m)` を明示し、xcodebuild の duplicate destination warning を除去。
+- iOS実機向け validation warning を解消: iPad の supported orientation に `UIInterfaceOrientationPortraitUpsideDown` を追加。
+
+### 検証結果（再実施）
+- Frontend: `make test` 成功（Unit + Snapshot全通過）
+- Frontend: `./scripts/build.sh build --destination "generic/platform=iOS"` 成功（interface orientation warning解消）
+- Backend: `pytest -q` 成功（`665 passed, 2 skipped`）
+- Backend: `ruff check .` 成功
+
+---
+
+## 2026-02-19 Toolchain Hardening (lint/format root fix)
+
+### 根本対処（再発防止）
+- `make lint` / `make format` の実行経路を **Xcode toolchain固定**に変更:
+  - `xcrun --find swift-format` を使い、PATH上の古い `swift-format`（例: Swift 5.9系）誤使用を防止。
+- 新規スクリプトを追加:
+  - `scripts/lint.sh`（`swift-format lint` + optional `swiftlint`）
+  - `scripts/format.sh`（`swift-format format`）
+  - `scripts/bootstrap-tools.sh`（toolchain検証 + SwiftLint導入補助）
+- ルール設定を `.swift-format` に集約し、スタイルをリポジトリ内で固定化。
+- Snapshotの非決定性を低減:
+  - `Tests/SnapshotTests/SnapshotTestConfig.swift` で Voice設定UserDefaultsを各テストで固定。
+  - `testMealLogView` の基準画像を現行UIに更新。
+
+### 再検証
+- `make format` 成功
+- `make lint` 成功（SwiftLint未導入時は明示メッセージでスキップ）
+- `make test` 成功（Unit + Snapshot）
+
+## 2026-02-19 Lint Baseline Operational Hardening
+
+- SwiftLint設定を `base` と `runtime` の2層に分離:
+  - `.swiftlint.base.yml` (対象ディレクトリ/除外定義)
+  - `.swiftlint.yml` (`parent_config` + `baseline`)
+- `make lint` の既定対象に `Widgets/` を追加。
+- `scripts/lint.sh` を改善:
+  - `swift-format` は Xcode toolchain 固定で必須実行
+  - `swiftlint` はローカル未導入時スキップ、`CI=true` では未導入をエラー化
+- baseline 更新を `make lint-baseline` に統一（`scripts/update-swiftlint-baseline.sh` 追加）。
+- 検証: `make lint` / `make format` 成功。
+
+## 2026-02-19 Fullstack Verification Hardening (Feedback/Iteration)
+
+### Root cause fixed
+- `APILiveIntegrationTests` write flow failure (`/feedback` 400) was caused by FE payload key mismatch:
+  - iOS sent `message_id`
+  - backend schema required `request_id`
+
+### Implemented fixes
+- Frontend: `APIClient.sendFeedback` now sends `request_id`.
+- Backend: `/feedback` now normalizes legacy `message_id` to `request_id` and keeps strict schema validation.
+- Backend: added regression test `tests/test_feedback_route.py` to prevent re-break.
+- Fullstack script: `scripts/fullstack-verify.sh` now supports `FULLSTACK_ITERATIONS` (default `1`) for repeat-run flake detection.
+- Make target: `make fullstack-verify-deep` added (`FULLSTACK_ITERATIONS=3`).
+
+### Verification
+- Backend contract set: `19 passed`.
+- `make fullstack-verify`: success.
+- `make format`: success.
+- `make lint`: success.
+- `fullstack-verify` の起動信頼性を改善: 固定ポート依存を廃止し、未指定時は空きポートを自動割当。
+- ヘルスチェック誤判定を修正: backendプロセスが先に落ちた場合は即失敗し、旧プロセスへの誤接続を防止。
+
+## 2026-02-19 Stateful Fuzz Integration (Deep Fullstack)
+
+### 追加実装
+- backendに stateful fuzz テスト基盤を追加:
+  - `tests/stateful_fuzz/test_api_stateful_fuzz.py`
+  - `scripts/run_stateful_fuzz.sh`
+  - `requirements-test.txt`（`pytest`, `hypothesis`, `requests`）
+- app `scripts/fullstack-verify.sh` に stateful fuzz 実行を統合。
+  - `FULLSTACK_STATEFUL` / `FULLSTACK_STATEFUL_EXAMPLES` / `FULLSTACK_STATEFUL_STEPS` を追加。
+- `make fullstack-verify-deep` を stateful fuzz込み構成へ更新。
+
+### 起動信頼性強化
+- backend起動ポートを空きポート自動割り当てに変更（固定ポート競合回避）。
+- health-checkにPID生存確認を追加し、旧backendへの誤接続を防止。
+
+### PR自動実行
+- app: `.github/workflows/fullstack_verify_deep.yml` を追加（PRごとに deep fullstack 検証）。
+- backend: `.github/workflows/ci.yml` に `stateful-fuzz` job を追加（PR時）。
+- app CI workflow は backendを別repo checkoutするため、private repoの場合は `CROSS_REPO_TOKEN` secret設定を推奨。
+
+## 2026-02-19 Stateful Fuzz Coverage Expansion（網羅性未実装の根本対処）
+
+### 実装内容
+- backend `tests/stateful_fuzz/test_api_stateful_fuzz.py` を拡張し、以下の状態遷移を追加:
+  - `GET /state/page/{page_id}`（8 page）
+  - `GET /state/widget`
+  - `GET/PUT /account/voice-settings`
+  - `POST /chat/send` (`message_type=voice`) の privacy設定連動（403/200分岐）
+  - `GET /nutrition/search`
+  - `GET /todos/active` + `POST /todos/{id}/action`
+  - `GET /onboarding/status` + `POST /onboarding/step`
+  - `POST /push/register` + `POST /push/unregister`
+  - `POST /live-activity/register` + `PATCH /live-activity/update`
+  - `GET /account/export` + `DELETE /account` + `POST /account/cancel-delete`
+  - `POST /auth/token/refresh` + `POST /auth/token/revoke`
+- `api/routes/auth.py` の refresh token 期限判定を timezone-safe に修正（naive/aware比較で500になる根本不具合を修正）。
+- 回帰テスト追加: `tests/test_auth_jwt.py::test_refresh_endpoint_accepts_naive_expiry_timestamp`。
+
+### 実行基盤改善
+- app `scripts/fullstack-verify.sh`
+  - backend contract test に `tests/test_widget_route.py` を追加。
+  - stateful fuzz依存の `pip install` を必要時のみ実行。
+  - `FULLSTACK_STATEFUL_SEED` を追加し再現性を向上。
+  - stateful fuzz JUnit XML を `.fullstack_tmp.*/stateful-fuzz.junit.xml` に出力。
+- backend `scripts/run_stateful_fuzz.sh`
+  - `STATEFUL_FUZZ_SEED` (`HYPOTHESIS_SEED`) と `STATEFUL_FUZZ_JUNIT_XML` を追加。
+- CI
+  - backend `.github/workflows/ci.yml` stateful job を動的ポート化し、失敗時 artifact upload 追加。
+  - app `.github/workflows/fullstack_verify_deep.yml` に seed注入 + failure artifact upload を追加。
+
+### 検証結果
+- `make fullstack-verify-deep` 成功
+  - backend contract tests: `20 passed`
+  - backend stateful fuzz: `1 passed`
+  - iOS live integration: 3反復すべて成功
+- `make format` 成功
+- `make lint` 成功
+- backend: `pytest -q tests/test_auth_jwt.py` 成功（19 passed）
+- backend: `ruff format --check` / `ruff check`（変更ファイル）成功
+
+### 反映したベストプラクティス（2026運用）
+- Hypothesis state machine による stateful API testing をPRゲートに常設。
+- CIでランダムテストの再現可能性（seed固定）を担保。
+- 失敗時のテスト証跡（backend log / JUnit XML）をartifact保存し、MTTRを短縮。
+- 認証系はtimezone差異を吸収した fail-safe 比較に統一し、環境差分由来の500を抑止。
+
+## 2026-02-19 残課題網羅化プラン（2段階連続実装 / Plan only）
+
+> 本セクションは**実装方針のみ**。コード変更は次サイクルで着手する。
+
+### Phase A: Deterministic Coverage Foundation（段階1）
+
+**目的**
+- Simulator/CIで再現可能な範囲を先に高密度化し、連携バグの大半をPR時点で検出する。
+
+**タスク**
+| ID | Task | Status | 成果物 |
+|----|------|--------|--------|
+| T172 | SSOT↔Testトレーサビリティ表の確定（feature/state/transition単位） | planned | `coverage_matrix_v3_0.md`（新規） |
+| T173 | Frontend依存APIの契約テストをOpenAPI schema-levelまで拡張 | planned | contract tests + schema assertions |
+| T174 | Stateful fuzzを「状態遷移モデル版」に拡張（critical transitionsに重み付け） | planned | state machine v3 + weighted rules |
+| T175 | 失敗注入（timeout/5xx/slow response/retry storm）をfullstack verifyに統合 | planned | fault profile runner |
+| T176 | DB migration forward/backward互換テスト（seed data付き） | planned | migration integration tests |
+| T177 | CI shard構成（fast/deep/nightly）へ分離し、seed固定再現を標準化 | planned | workflow split + seed policy |
+| T178 | 失敗時artifact標準（backend log / junit / xcresult / seed / repro command） | planned | unified artifact bundle |
+
+**Phase A Exit Criteria**
+- frontend-required API operation coverage: **100%**
+- critical state transitions coverage: **>= 95%**
+- deep job flake rate (7日移動平均): **<= 2%**
+- failure triage再現率（seed+artifactで再現できる割合）: **>= 95%**
+
+### Phase B: Real-world & Non-deterministic Coverage（段階2）
+
+**目的**
+- 実機・外部依存・長時間/競合系まで拡張し、リリース前検証の抜けを埋める。
+
+**タスク**
+| ID | Task | Status | 成果物 |
+|----|------|--------|--------|
+| T179 | APNs/Live Activityの実機E2Eスイート（permission→delivery→tap→route） | planned | device-only workflow |
+| T180 | Notification permission分岐（denied/provisional/authorized）自動検証 | planned | permission matrix tests |
+| T181 | iOS app lifecycle遷移（foreground/background/terminate/restore）網羅 | planned | lifecycle scenario suite |
+| T182 | LLM provider障害注入（rate limit/outage/partial timeout）と劣化動作検証 | planned | provider chaos tests |
+| T183 | Soak/Concurrency（2-6h, parallel users, duplicate/replay）をnightly化 | planned | soak benchmark report |
+| T184 | Security adversarial suite（BOLA/IDOR/token replay/schema abuse）拡張 | planned | security regression pack |
+| T185 | Release gate化（coverage score + flake + p95 latency + error budget） | planned | required checks policy |
+
+**Phase B Exit Criteria**
+- 実機依存シナリオ成功率: **>= 99%**
+- 長時間soak重大エラー: **0件**
+- unauthorized access regression: **0件**
+- SSOT連携網羅スコア（重み付き）: **>= 98%**
+
+### 実行順序（連続実装）
+1. Phase Aを先に完了（再現性・デバッグ容易性を担保）
+2. Phase Bを続けて実施（実機/外部依存/耐久性を増強）
+3. 各段階のExit Criteria達成をもって次段階へ進む
+
+### 運用ルール
+- 1 PR = 1 intent を維持し、A/B両段階とも小さく分割して統合する。
+- deep系はPRで、soak/実機系はnightly+release candidateで回す。
+- 設定・seed・artifactが揃わない失敗は「未検証」とみなし、pass扱いにしない。

@@ -1,4 +1,4 @@
-.PHONY: generate build test clean lint format verify screenshot run
+.PHONY: generate build test clean lint format verify fullstack-verify fullstack-verify-deep screenshot run bootstrap-tools lint-baseline
 
 SCHEME = YamadaCoachApp
 PROJECT = YamadaCoachApp.xcodeproj
@@ -23,17 +23,33 @@ test:
 clean:
 	./scripts/build.sh clean
 
-# Lint (requires SwiftLint)
+# Lint (toolchain-safe: swift-format lint + optional SwiftLint)
 lint:
-	swiftlint lint --strict YamadaCoachApp/
+	./scripts/lint.sh
 
-# Format (requires swift-format)
+# Format with the active Xcode toolchain's swift-format
 format:
-	swift-format format --in-place --recursive YamadaCoachApp/ Tests/
+	./scripts/format.sh
+
+# Install optional developer tools (SwiftLint) and validate toolchain format support
+bootstrap-tools:
+	./scripts/bootstrap-tools.sh
+
+# Refresh SwiftLint baseline from current violations
+lint-baseline:
+	./scripts/update-swiftlint-baseline.sh
 
 # Boris verification loop (generate → build → test)
 verify:
 	./scripts/build.sh verify
+
+# Fullstack verification (backend live + frontend live integration tests)
+fullstack-verify:
+	./scripts/fullstack-verify.sh
+
+# Deep fullstack verification (same checks + flake detection via repeated runs)
+fullstack-verify-deep:
+	FULLSTACK_ITERATIONS=3 FULLSTACK_STATEFUL=1 FULLSTACK_STATEFUL_EXAMPLES=20 FULLSTACK_STATEFUL_STEPS=25 ./scripts/fullstack-verify.sh
 
 # Take screenshot of current simulator state
 screenshot:

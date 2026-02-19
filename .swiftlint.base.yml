@@ -1,0 +1,9 @@
+included:
+  - YamadaCoachApp
+  - Tests
+  - Widgets
+
+excluded:
+  - DerivedData
+  - .build
+  - Packages

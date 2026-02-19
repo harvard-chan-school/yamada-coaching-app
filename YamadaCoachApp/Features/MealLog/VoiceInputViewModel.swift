@@ -16,263 +16,319 @@ import Speech
 @Observable
 final class VoiceInputViewModel {
 
-    // MARK: - State
+  // MARK: - State
 
-    enum RecordingState: Sendable {
-        case idle
-        case requesting
-        case recording
-        case processing
-        case done(String)
-        case error(String)
+  enum RecordingState: Sendable {
+    case idle
+    case requesting
+    case recording
+    case processing
+    case done(String)
+    case error(String)
+  }
+
+  private(set) var recordingState: RecordingState = .idle
+  private(set) var transcript: String = ""
+  private(set) var isAuthorized: Bool = false
+
+  /// Consecutive failure count for auto-fallback to text search (§5A.1)
+  private(set) var failureCount = 0
+  /// Set to true when 2 consecutive failures trigger fallback
+  var shouldFallbackToSearch = false
+
+  // MARK: - Private
+
+  private var audioRecorder: AVAudioRecorder?
+  private var recognitionTask: SFSpeechRecognitionTask?
+  private var speechRecognizer: SFSpeechRecognizer?
+  private var isRequestingPermission = false
+
+  private var recordingURL: URL {
+    FileManager.default.temporaryDirectory.appendingPathComponent("voice_meal.m4a")
+  }
+
+  // MARK: - Authorization
+
+  /// Checks current speech recognition + microphone authorization.
+  func checkAuthorization() {
+    let speechStatus = SFSpeechRecognizer.authorizationStatus()
+    let micStatus = AVAudioApplication.shared.recordPermission
+
+    let authorized = speechStatus == .authorized && micStatus == .granted
+    isAuthorized = authorized
+
+    if authorized && speechRecognizer == nil {
+      speechRecognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
+    }
+  }
+
+  /// Requests speech recognition and microphone permissions.
+  func requestAuthorization() async {
+    guard !isRequestingPermission else { return }
+    isRequestingPermission = true
+    recordingState = .requesting
+
+    // 1. マイク許可
+    let micStatus = AVAudioApplication.shared.recordPermission
+    let micGranted: Bool
+    if micStatus == .granted {
+      micGranted = true
+    } else {
+      micGranted = await AVAudioApplication.requestRecordPermission()
     }
 
-    private(set) var recordingState: RecordingState = .idle
-    private(set) var transcript: String = ""
-    private(set) var isAuthorized: Bool = false
-
-    /// Consecutive failure count for auto-fallback to text search (§5A.1)
-    private(set) var failureCount = 0
-    /// Set to true when 2 consecutive failures trigger fallback
-    var shouldFallbackToSearch = false
-
-    // MARK: - Private
-
-    private var audioRecorder: AVAudioRecorder?
-    private var recognitionTask: SFSpeechRecognitionTask?
-    private var speechRecognizer: SFSpeechRecognizer?
-    private var isRequestingPermission = false
-
-    private var recordingURL: URL {
-        FileManager.default.temporaryDirectory.appendingPathComponent("voice_meal.m4a")
+    guard micGranted else {
+      isAuthorized = false
+      recordingState = .error("Microphone permission denied. Enable in Settings.")
+      isRequestingPermission = false
+      return
     }
 
-    // MARK: - Authorization
-
-    /// Checks current speech recognition + microphone authorization.
-    func checkAuthorization() {
-        let speechStatus = SFSpeechRecognizer.authorizationStatus()
-        let micStatus = AVAudioApplication.shared.recordPermission
-
-        let authorized = speechStatus == .authorized && micStatus == .granted
-        isAuthorized = authorized
-
-        if authorized && speechRecognizer == nil {
-            speechRecognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
+    // 2. 音声認識許可
+    let speechStatus = SFSpeechRecognizer.authorizationStatus()
+    let speechGranted: Bool
+    if speechStatus == .authorized {
+      speechGranted = true
+    } else {
+      speechGranted = await withUnsafeContinuation { continuation in
+        SFSpeechRecognizer.requestAuthorization { status in
+          continuation.resume(returning: status == .authorized)
         }
+      }
     }
 
-    /// Requests speech recognition and microphone permissions.
-    func requestAuthorization() async {
-        guard !isRequestingPermission else { return }
-        isRequestingPermission = true
-        recordingState = .requesting
+    guard speechGranted else {
+      isAuthorized = false
+      recordingState = .error("Speech recognition permission denied. Enable in Settings.")
+      isRequestingPermission = false
+      return
+    }
 
-        // 1. マイク許可
-        let micStatus = AVAudioApplication.shared.recordPermission
-        let micGranted: Bool
-        if micStatus == .granted {
-            micGranted = true
-        } else {
-            micGranted = await AVAudioApplication.requestRecordPermission()
-        }
+    isAuthorized = true
+    if speechRecognizer == nil {
+      speechRecognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
+    }
+    recordingState = .idle
+    isRequestingPermission = false
+  }
 
-        guard micGranted else {
-            isAuthorized = false
-            recordingState = .error("Microphone permission denied. Enable in Settings.")
-            isRequestingPermission = false
-            return
-        }
+  // MARK: - Recording (AVAudioRecorder)
 
-        // 2. 音声認識許可
-        let speechStatus = SFSpeechRecognizer.authorizationStatus()
-        let speechGranted: Bool
-        if speechStatus == .authorized {
-            speechGranted = true
-        } else {
-            speechGranted = await withUnsafeContinuation { continuation in
-                SFSpeechRecognizer.requestAuthorization { status in
-                    continuation.resume(returning: status == .authorized)
-                }
-            }
-        }
+  /// Starts audio recording to a temporary file.
+  func startRecording() {
+    guard isAuthorized else {
+      recordingState = .error("Permissions not granted.")
+      return
+    }
 
-        guard speechGranted else {
-            isAuthorized = false
-            recordingState = .error("Speech recognition permission denied. Enable in Settings.")
-            isRequestingPermission = false
-            return
-        }
+    if speechRecognizer == nil {
+      speechRecognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
+    }
 
-        isAuthorized = true
-        if speechRecognizer == nil {
-            speechRecognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
-        }
+    guard speechRecognizer?.isAvailable == true else {
+      recordingState = .error("Speech recognition is not available on this device.")
+      return
+    }
+
+    // 既存の録音をクリーンアップ
+    cleanup()
+
+    do {
+      let audioSession = AVAudioSession.sharedInstance()
+      try audioSession.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker])
+      try audioSession.setActive(true, options: .notifyOthersOnDeactivation)
+
+      let settings: [String: Any] = [
+        AVFormatIDKey: Int(kAudioFormatMPEG4AAC),
+        AVSampleRateKey: 16000,
+        AVNumberOfChannelsKey: 1,
+        AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue
+      ]
+
+      let recorder = try AVAudioRecorder(url: recordingURL, settings: settings)
+      recorder.record()
+      self.audioRecorder = recorder
+
+      transcript = ""
+      recordingState = .recording
+    } catch {
+      recordingState = .error("Could not start recording: \(error.localizedDescription)")
+    }
+  }
+
+  /// Stops recording and begins transcription.
+  func stopRecording() {
+    guard audioRecorder?.isRecording == true else {
+      if case .recording = recordingState {
         recordingState = .idle
-        isRequestingPermission = false
+      }
+      return
     }
 
-    // MARK: - Recording (AVAudioRecorder)
+    audioRecorder?.stop()
+    audioRecorder = nil
+    recordingState = .processing
 
-    /// Starts audio recording to a temporary file.
-    func startRecording() {
-        guard isAuthorized else {
-            recordingState = .error("Permissions not granted.")
-            return
-        }
+    transcribeRecording()
+  }
 
-        if speechRecognizer == nil {
-            speechRecognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
-        }
+  // MARK: - Transcription (SFSpeechURLRecognitionRequest)
 
-        guard speechRecognizer?.isAvailable == true else {
-            recordingState = .error("Speech recognition is not available on this device.")
-            return
-        }
+  private func transcribeRecording() {
+    let url = recordingURL
+    guard FileManager.default.fileExists(atPath: url.path) else {
+      recordingState = .error("Recording file not found.")
+      return
+    }
 
-        // 既存の録音をクリーンアップ
-        cleanup()
-
+    // iOS 26+はSpeechAnalyzerを優先。失敗時はSFSpeechにフォールバック。
+    if #available(iOS 26.0, *), SpeechTranscriber.isAvailable {
+      Task {
         do {
-            let audioSession = AVAudioSession.sharedInstance()
-            try audioSession.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker])
-            try audioSession.setActive(true, options: .notifyOthersOnDeactivation)
-
-            let settings: [String: Any] = [
-                AVFormatIDKey: Int(kAudioFormatMPEG4AAC),
-                AVSampleRateKey: 16000,
-                AVNumberOfChannelsKey: 1,
-                AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue,
-            ]
-
-            let recorder = try AVAudioRecorder(url: recordingURL, settings: settings)
-            recorder.record()
-            self.audioRecorder = recorder
-
-            transcript = ""
-            recordingState = .recording
+          let text = try await transcribeWithSpeechAnalyzer(url: url)
+          finalizeTranscript(
+            text, successMessage: "I didn't catch that — could you say it once more?")
         } catch {
-            recordingState = .error("Could not start recording: \(error.localizedDescription)")
+          transcribeRecordingWithSFSpeech(url: url)
         }
+      }
+      return
     }
 
-    /// Stops recording and begins transcription.
-    func stopRecording() {
-        guard audioRecorder?.isRecording == true else {
-            if case .recording = recordingState {
-                recordingState = .idle
-            }
+    transcribeRecordingWithSFSpeech(url: url)
+  }
+
+  @available(iOS 26.0, *)
+  private func transcribeWithSpeechAnalyzer(url: URL) async throws -> String {
+    let audioFile = try AVAudioFile(forReading: url)
+    let transcriber = SpeechTranscriber(
+      locale: Locale(identifier: "en-US"),
+      preset: .progressiveTranscription
+    )
+    let analyzer = SpeechAnalyzer(modules: [transcriber])
+    try await analyzer.start(inputAudioFile: audioFile, finishAfterFile: true)
+
+    var bestTranscript = ""
+    for try await result in transcriber.results {
+      let text = String(result.text.characters).trimmingCharacters(in: .whitespacesAndNewlines)
+      if !text.isEmpty {
+        bestTranscript = text
+      }
+      if result.isFinal && !bestTranscript.isEmpty {
+        break
+      }
+    }
+
+    if bestTranscript.isEmpty {
+      throw VoiceInputError.emptyTranscript
+    }
+    try? FileManager.default.removeItem(at: url)
+    return bestTranscript
+  }
+
+  private func transcribeRecordingWithSFSpeech(url: URL) {
+    guard let recognizer = speechRecognizer, recognizer.isAvailable else {
+      recordingState = .error("Speech recognition not available.")
+      return
+    }
+
+    let request = SFSpeechURLRecognitionRequest(url: url)
+    request.shouldReportPartialResults = false
+    request.addsPunctuation = true
+
+    recognitionTask = recognizer.recognitionTask(with: request) { [weak self] result, error in
+      Task { @MainActor [weak self] in
+        guard let self else { return }
+
+        if let result, result.isFinal {
+          self.finalizeTranscript(
+            result.bestTranscription.formattedString,
+            successMessage: "I didn't catch that — could you say it once more?"
+          )
+        } else if let error {
+          let nsError = error as NSError
+          // kAFAssistantErrorDomain 216 = キャンセル
+          if nsError.domain == "kAFAssistantErrorDomain" && nsError.code == 216 {
             return
+          }
+          self.failureCount += 1
+          self.recordingState = .error("Hmm, that didn't come through clearly. Let's try again!")
+          self.checkFallback()
         }
 
-        audioRecorder?.stop()
-        audioRecorder = nil
-        recordingState = .processing
-
-        transcribeRecording()
+        try? FileManager.default.removeItem(at: url)
+      }
     }
+  }
 
-    // MARK: - Transcription (SFSpeechURLRecognitionRequest)
-
-    private func transcribeRecording() {
-        guard let recognizer = speechRecognizer, recognizer.isAvailable else {
-            recordingState = .error("Speech recognition not available.")
-            return
-        }
-
-        let url = recordingURL
-        guard FileManager.default.fileExists(atPath: url.path) else {
-            recordingState = .error("Recording file not found.")
-            return
-        }
-
-        let request = SFSpeechURLRecognitionRequest(url: url)
-        request.shouldReportPartialResults = false
-        request.addsPunctuation = true
-
-        recognitionTask = recognizer.recognitionTask(with: request) { [weak self] result, error in
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-
-                if let result, result.isFinal {
-                    let text = result.bestTranscription.formattedString
-                    self.transcript = text
-                    if text.isEmpty {
-                        self.failureCount += 1
-                        self.recordingState = .error("I didn't catch that — could you say it once more?")
-                        self.checkFallback()
-                    } else {
-                        self.failureCount = 0
-                        self.recordingState = .done(text)
-                    }
-                } else if let error {
-                    let nsError = error as NSError
-                    // kAFAssistantErrorDomain 216 = キャンセル
-                    if nsError.domain == "kAFAssistantErrorDomain" && nsError.code == 216 {
-                        return
-                    }
-                    self.failureCount += 1
-                    self.recordingState = .error("Hmm, that didn't come through clearly. Let's try again!")
-                    self.checkFallback()
-                }
-
-                // 一時ファイルを削除
-                try? FileManager.default.removeItem(at: url)
-            }
-        }
+  private func finalizeTranscript(_ text: String, successMessage: String) {
+    let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    transcript = trimmed
+    if trimmed.isEmpty {
+      failureCount += 1
+      recordingState = .error(successMessage)
+      checkFallback()
+    } else {
+      failureCount = 0
+      recordingState = .done(trimmed)
     }
+  }
 
-    // MARK: - State Helpers
+  // MARK: - State Helpers
 
-    var isRecording: Bool {
-        if case .recording = recordingState { return true }
-        return false
+  var isRecording: Bool {
+    if case .recording = recordingState { return true }
+    return false
+  }
+
+  var isProcessing: Bool {
+    if case .processing = recordingState { return true }
+    return false
+  }
+
+  var isDone: Bool {
+    if case .done = recordingState { return true }
+    return false
+  }
+
+  var errorMessage: String? {
+    if case .error(let msg) = recordingState { return msg }
+    return nil
+  }
+
+  var hasTranscript: Bool {
+    !transcript.isEmpty
+  }
+
+  /// Checks if voice has failed enough times to trigger search fallback (§5A.1)
+  private func checkFallback() {
+    if failureCount >= 2 {
+      shouldFallbackToSearch = true
+      recordingState = .error("Switching to text input — sometimes that's easier!")
     }
+  }
 
-    var isProcessing: Bool {
-        if case .processing = recordingState { return true }
-        return false
-    }
+  /// Resets to idle state.
+  func reset() {
+    cleanup()
+    transcript = ""
+    recordingState = .idle
+    shouldFallbackToSearch = false
+  }
 
-    var isDone: Bool {
-        if case .done = recordingState { return true }
-        return false
-    }
+  // MARK: - Private
 
-    var errorMessage: String? {
-        if case .error(let msg) = recordingState { return msg }
-        return nil
-    }
+  private func cleanup() {
+    audioRecorder?.stop()
+    audioRecorder = nil
 
-    var hasTranscript: Bool {
-        !transcript.isEmpty
-    }
+    recognitionTask?.cancel()
+    recognitionTask = nil
 
-    /// Checks if voice has failed enough times to trigger search fallback (§5A.1)
-    private func checkFallback() {
-        if failureCount >= 2 {
-            shouldFallbackToSearch = true
-            recordingState = .error("Switching to text input — sometimes that's easier!")
-        }
-    }
+    try? FileManager.default.removeItem(at: recordingURL)
+  }
+}
 
-    /// Resets to idle state.
-    func reset() {
-        cleanup()
-        transcript = ""
-        recordingState = .idle
-        shouldFallbackToSearch = false
-    }
-
-    // MARK: - Private
-
-    private func cleanup() {
-        audioRecorder?.stop()
-        audioRecorder = nil
-
-        recognitionTask?.cancel()
-        recognitionTask = nil
-
-        try? FileManager.default.removeItem(at: recordingURL)
-    }
+private enum VoiceInputError: Error {
+  case emptyTranscript
 }

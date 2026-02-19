@@ -3,6 +3,8 @@
 #
 # Usage:
 #   ./scripts/build.sh build [--quiet]   Build the app
+#   ./scripts/build.sh build --device     Build for real iOS device (codesign enabled)
+#   ./scripts/build.sh build --destination "platform=iOS,id=<UDID>"
 #   ./scripts/build.sh test              Run all tests
 #   ./scripts/build.sh clean             Clean build artifacts
 #   ./scripts/build.sh generate          Regenerate Xcode project from project.yml
@@ -17,6 +19,9 @@ DERIVED_DATA="$PROJECT_DIR/DerivedData"
 
 # Auto-detect best available simulator
 detect_destination() {
+    local sim_arch
+    sim_arch=$(uname -m)
+
     # Check for booted simulators first
     local booted
     booted=$(xcrun simctl list devices booted -j 2>/dev/null \
@@ -31,9 +36,9 @@ for runtime, devices in data.get('devices', {}).items():
 " 2>/dev/null) || true
 
     if [ -n "$booted" ]; then
-        echo "platform=iOS Simulator,id=$booted"
+        echo "platform=iOS Simulator,id=$booted,arch=$sim_arch"
     else
-        echo "platform=iOS Simulator,name=iPhone Air"
+        echo "platform=iOS Simulator,name=iPhone Air,arch=$sim_arch"
     fi
 }
 
@@ -46,7 +51,33 @@ cmd_generate() {
 }
 
 cmd_build() {
-    local quiet="${1:-}"
+    local quiet=""
+    local destination="$DESTINATION"
+    local code_signing_allowed="NO"
+
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --quiet)
+                quiet="--quiet"
+                ;;
+            --device)
+                destination="generic/platform=iOS"
+                code_signing_allowed="YES"
+                ;;
+            --allow-signing)
+                code_signing_allowed="YES"
+                ;;
+            --destination)
+                shift
+                destination="${1:-$destination}"
+                ;;
+            --destination=*)
+                destination="${1#*=}"
+                ;;
+        esac
+        shift
+    done
+
     echo "Building $SCHEME..."
 
     local extra_flags=""
@@ -57,9 +88,9 @@ cmd_build() {
     xcodebuild build \
         -project "$PROJECT" \
         -scheme "$SCHEME" \
-        -destination "$DESTINATION" \
+        -destination "$destination" \
         -derivedDataPath "$DERIVED_DATA" \
-        CODE_SIGNING_ALLOWED=NO \
+        CODE_SIGNING_ALLOWED="$code_signing_allowed" \
         $extra_flags \
         2>&1 | {
             if [ "$quiet" = "--quiet" ]; then
@@ -128,7 +159,7 @@ cmd_verify() {
 }
 
 case "${1:-help}" in
-    build)    cmd_build "${2:-}" ;;
+    build)    shift; cmd_build "$@" ;;
     test)     cmd_test ;;
     clean)    cmd_clean ;;
     generate) cmd_generate ;;
@@ -137,7 +168,7 @@ case "${1:-help}" in
         echo "Usage: build.sh <command>"
         echo ""
         echo "Commands:"
-        echo "  build [--quiet]  Build the app"
+        echo "  build [--quiet] [--device] [--destination <dest>]  Build the app"
         echo "  test             Run all tests"
         echo "  clean            Clean build artifacts"
         echo "  generate         Regenerate Xcode project"
