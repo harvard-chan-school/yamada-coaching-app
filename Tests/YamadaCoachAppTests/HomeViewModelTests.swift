@@ -3,6 +3,7 @@ import XCTest
 @testable import YamadaCoachApp
 
 @MainActor
+// swiftlint:disable:next type_body_length
 final class HomeViewModelTests: XCTestCase {
 
   // MARK: - Initial State
@@ -87,6 +88,130 @@ final class HomeViewModelTests: XCTestCase {
     await vm.refresh(appState: appState)
 
     XCTAssertNotNil(vm.homeState)
+  }
+
+  func testLoadInitialWithStaleCacheAndAPIFailureKeepsCacheAndSetsError() async throws {
+    let configuration = APIConfiguration(
+      environment: .development,
+      coachingBaseURL: URL(string: "http://127.0.0.1:9")!,
+      mealAnalysisBaseURL: URL(string: "http://127.0.0.1:9")!,
+      userId: "test_user_stale_failure",
+      locale: "US",
+      timezone: "UTC",
+      authSecret: "test-secret"
+    )
+    let appState = AppState(configuration: configuration)
+    appState.isMockDataActive = false
+
+    let stale = MockDataProvider.homeState
+    try appState.databaseManager.cacheState(
+      key: "home",
+      userId: configuration.userId,
+      value: stale,
+      ttlSeconds: 0
+    )
+    try await Task.sleep(for: .milliseconds(20))
+
+    let viewModel = HomeViewModel()
+    await viewModel.loadInitial(appState: appState)
+
+    XCTAssertNotNil(viewModel.homeState)
+    XCTAssertEqual(viewModel.homeState?.userId, stale.userId)
+    XCTAssertTrue(viewModel.isStaleData)
+    XCTAssertFalse(viewModel.isLoading)
+    XCTAssertNotNil(viewModel.error)
+  }
+
+  func testServerMetaStaleHitShowsSavedDataIndicator() throws {
+    let state = try decodeHomeState(
+      """
+      {
+        "user_id": "meta_user",
+        "state_meta": {
+          "cache": {
+            "status": "stale_hit",
+            "refresh_reason": "ttl_expired",
+            "ttl_seconds": 300
+          }
+        }
+      }
+      """
+    )
+
+    let viewModel = HomeViewModel(preloaded: state)
+    XCTAssertTrue(viewModel.shouldShowCacheStatusIndicator)
+    XCTAssertTrue(viewModel.shouldShowSavedDataIndicator)
+    XCTAssertFalse(viewModel.shouldShowUpdateFailedIndicator)
+    XCTAssertFalse(viewModel.shouldShowUpdatingIndicator)
+  }
+
+  func testServerMetaRefreshFailedShowsWarningIndicator() throws {
+    let state = try decodeHomeState(
+      """
+      {
+        "user_id": "meta_user",
+        "state_meta": {
+          "cache": {
+            "status": "fallback",
+            "refresh_reason": "refresh_failed",
+            "ttl_seconds": 300
+          }
+        }
+      }
+      """
+    )
+
+    let viewModel = HomeViewModel(preloaded: state)
+    XCTAssertTrue(viewModel.shouldShowCacheStatusIndicator)
+    XCTAssertTrue(viewModel.shouldShowUpdateFailedIndicator)
+    XCTAssertFalse(viewModel.shouldShowSavedDataIndicator)
+  }
+
+  func testServerMetaGeneratingShowsUpdatingIndicator() throws {
+    let state = try decodeHomeState(
+      """
+      {
+        "user_id": "meta_user",
+        "state_meta": {
+          "cache": {
+            "status": "generating",
+            "refresh_reason": "cache_miss",
+            "refresh_mode": "async",
+            "retry_after_ms": 2000,
+            "ttl_seconds": 300
+          }
+        }
+      }
+      """
+    )
+
+    let viewModel = HomeViewModel(preloaded: state)
+    XCTAssertTrue(viewModel.shouldShowCacheStatusIndicator)
+    XCTAssertTrue(viewModel.shouldShowUpdatingIndicator)
+    XCTAssertFalse(viewModel.shouldShowUpdateFailedIndicator)
+  }
+
+  func testOnboardingFallbackDoesNotShowFailureWarning() throws {
+    let state = try decodeHomeState(
+      """
+      {
+        "user_id": "meta_user",
+        "state_meta": {
+          "cache": {
+            "status": "fallback",
+            "refresh_reason": "onboarding_incomplete",
+            "ttl_seconds": 300
+          }
+        }
+      }
+      """
+    )
+
+    let viewModel = HomeViewModel(preloaded: state)
+    XCTAssertFalse(viewModel.shouldShowUpdateFailedIndicator)
+    XCTAssertFalse(viewModel.shouldShowSavedDataIndicator)
+    XCTAssertFalse(viewModel.shouldShowUpdatingIndicator)
+    XCTAssertFalse(viewModel.shouldShowCacheStatusIndicator)
   }
 
   // MARK: - LoadInitial Skips When Already Loaded
@@ -246,5 +371,11 @@ final class HomeViewModelTests: XCTestCase {
     } else {
       XCTFail("Expected stale hit, got \(result)")
     }
+  }
+
+  private func decodeHomeState(_ json: String) throws -> HomeState {
+    let decoder = JSONDecoder()
+    decoder.keyDecodingStrategy = .convertFromSnakeCase
+    return try decoder.decode(HomeState.self, from: Data(json.utf8))
   }
 }

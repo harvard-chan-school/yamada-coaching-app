@@ -9,15 +9,49 @@ import Observation
 /// 3. miss の場合のみローディング表示
 @MainActor
 @Observable
+// swiftlint:disable:next type_body_length
 final class HomeViewModel {
   var homeState: HomeState?
   var isLoading: Bool = false
   var isStaleData: Bool = false
   var error: String?
   var activeCelebration: (tier: CelebrationTier, message: String)?
+  var backendCacheStatus: String?
+  var backendRefreshReason: String?
 
   private static let cacheKey = "home"
   private static let cacheTTLSeconds = 300
+  private static let maxFollowUpRefreshAttempts = 3
+  private static let defaultRetryAfterMs = 2000
+  private static let snapshotReferenceDateKey = "snapshot_reference_date_iso8601"
+
+  private var backendRetryAfterMs: Int?
+  private var followUpRefreshTask: Task<Void, Never>?
+  private var followUpRefreshAttempts = 0
+
+  /// True when any stale/degraded indicator should be rendered on Home.
+  var shouldShowCacheStatusIndicator: Bool {
+    shouldShowUpdatingIndicator || shouldShowUpdateFailedIndicator || shouldShowSavedDataIndicator
+  }
+
+  /// Spinner state for stale-while-revalidate and progressive generation.
+  var shouldShowUpdatingIndicator: Bool {
+    if isLoading && (isStaleData || isBackendStaleStatus || isBackendRefreshingStatus) {
+      return true
+    }
+    return isBackendRefreshingStatus
+  }
+
+  /// Warning state when refresh actually failed and stale/fallback content is shown.
+  var shouldShowUpdateFailedIndicator: Bool {
+    (error != nil && homeState != nil) || isBackendRefreshFailure
+  }
+
+  /// Neutral stale state with no in-flight refresh and no failure.
+  var shouldShowSavedDataIndicator: Bool {
+    guard isStaleData || isBackendStaleStatus else { return false }
+    return !shouldShowUpdatingIndicator && !shouldShowUpdateFailedIndicator
+  }
 
   /// Default initializer — data loaded via loadInitial/refresh.
   init() {}
@@ -25,6 +59,8 @@ final class HomeViewModel {
   /// Initializer with pre-loaded state (for previews and snapshot tests).
   init(preloaded: HomeState) {
     self.homeState = preloaded
+    applyServerStateMeta(from: preloaded)
+    isStaleData = isBackendStaleStatus
   }
 
   /// Checks the current focus card for a celebration trigger and shows the overlay.
@@ -94,10 +130,11 @@ final class HomeViewModel {
   /// - Morning Outlook: 5:00 – 11:59
   /// - Evening Review: 18:00 – 23:59
   /// - No bookend during afternoon (12:00 – 17:59)
-  func shouldShowBookend(_ bookend: Bookend, at date: Date = .now) -> Bool {
+  func shouldShowBookend(_ bookend: Bookend, at date: Date? = nil) -> Bool {
     guard let type = bookend.type, type != "none" else { return false }
 
-    let hour = Calendar.current.component(.hour, from: date)
+    let resolvedDate = date ?? Self.currentDateForDeterministicUI()
+    let hour = Self.calendarForDeterministicUI().component(.hour, from: resolvedDate)
 
     switch type {
     case "morning", "morning_outlook":
@@ -129,10 +166,13 @@ final class HomeViewModel {
     switch cacheResult {
     case .hit(let cached):
       homeState = cached
+      applyServerStateMeta(from: cached)
+      isStaleData = isBackendStaleStatus
       return
     case .staleHit(let stale):
       // stale データを即表示し、バックグラウンドで更新
       homeState = stale
+      applyServerStateMeta(from: stale)
       isStaleData = true
       await fetchFromAPI(appState: appState)
     case .miss, nil:
@@ -148,6 +188,7 @@ final class HomeViewModel {
       }
     #endif
 
+    followUpRefreshAttempts = 0
     await fetchFromAPI(appState: appState)
   }
 
@@ -159,7 +200,8 @@ final class HomeViewModel {
     do {
       let freshState = try await appState.apiClient.fetchHomeState()
       homeState = freshState
-      isStaleData = false
+      applyServerStateMeta(from: freshState)
+      isStaleData = isBackendStaleStatus
 
       // Propagate meal context for MealLog (T135/T138/T157)
       appState.mealContext = freshState.mealContext
@@ -181,10 +223,86 @@ final class HomeViewModel {
         apiClient: appState.apiClient,
         userId: appState.apiConfiguration.userId
       )
+      scheduleFollowUpRefreshIfNeeded(appState: appState)
     } catch {
-      self.error = error.localizedDescription
+      let message = error.localizedDescription
+      self.error = message
+      cancelFollowUpRefresh(resetAttempts: false)
+      appState.eventLogger.logHomeRefreshFailed(
+        error: message,
+        usedCachedState: homeState != nil,
+        userId: appState.apiConfiguration.userId
+      )
     }
     isLoading = false
+  }
+
+  private var isBackendRefreshingStatus: Bool {
+    switch backendCacheStatus {
+    case "generating", "stale_revalidate":
+      return true
+    default:
+      return false
+    }
+  }
+
+  private var isBackendStaleStatus: Bool {
+    switch backendCacheStatus {
+    case "stale_hit", "stale_revalidate":
+      return true
+    case "fallback":
+      return backendRefreshReason == "refresh_failed"
+    default:
+      return false
+    }
+  }
+
+  private var isBackendRefreshFailure: Bool {
+    if backendRefreshReason == "refresh_failed" {
+      return true
+    }
+    if backendCacheStatus == "fallback", backendRefreshReason != "onboarding_incomplete" {
+      return true
+    }
+    return false
+  }
+
+  private func applyServerStateMeta(from state: HomeState?) {
+    backendCacheStatus = state?.stateMeta?.cache?.status
+    backendRefreshReason = state?.stateMeta?.cache?.refreshReason
+    backendRetryAfterMs = state?.stateMeta?.cache?.retryAfterMs
+  }
+
+  private func scheduleFollowUpRefreshIfNeeded(appState: AppState) {
+    guard isBackendRefreshingStatus else {
+      cancelFollowUpRefresh(resetAttempts: true)
+      return
+    }
+    guard followUpRefreshAttempts < Self.maxFollowUpRefreshAttempts else {
+      return
+    }
+    followUpRefreshTask?.cancel()
+    followUpRefreshAttempts += 1
+    let retryAfterMs = max(backendRetryAfterMs ?? Self.defaultRetryAfterMs, 500)
+    followUpRefreshTask = Task { [weak self] in
+      do {
+        try await Task.sleep(for: .milliseconds(retryAfterMs))
+      } catch {
+        return
+      }
+      guard let self, !Task.isCancelled else {
+        return
+      }
+      await self.fetchFromAPI(appState: appState)
+    }
+  }
+
+  private func cancelFollowUpRefresh(resetAttempts: Bool) {
+    followUpRefreshTask?.cancel()
+    followUpRefreshTask = nil
+    if resetAttempts {
+      followUpRefreshAttempts = 0
+    }
   }
 
   private func updateWidgetData(from state: HomeState) {
@@ -206,6 +324,31 @@ final class HomeViewModel {
     )
   }
 
+  private static func currentDateForDeterministicUI(defaults: UserDefaults = .standard) -> Date {
+    if let fixedDate = defaults.string(forKey: Self.snapshotReferenceDateKey) {
+      if let parsedDate = parseISO8601(fixedDate) {
+        return parsedDate
+      }
+    }
+    return Date()
+  }
+
+  private static func calendarForDeterministicUI(defaults: UserDefaults = .standard) -> Calendar {
+    guard defaults.string(forKey: Self.snapshotReferenceDateKey) != nil else {
+      return Calendar.current
+    }
+    var deterministicCalendar = Calendar(identifier: .gregorian)
+    deterministicCalendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
+    return deterministicCalendar
+  }
+
+  private static func parseISO8601(_ text: String) -> Date? {
+    let formatter = ISO8601DateFormatter()
+    formatter.formatOptions = [.withInternetDateTime]
+    formatter.timeZone = TimeZone(secondsFromGMT: 0)
+    return formatter.date(from: text)
+  }
+
   #if DEBUG
     private func loadMockData(variant: String) {
       switch variant {
@@ -218,6 +361,9 @@ final class HomeViewModel {
       default:
         homeState = MockDataProvider.homeState
       }
+      applyServerStateMeta(from: homeState)
+      isStaleData = isBackendStaleStatus
+      cancelFollowUpRefresh(resetAttempts: true)
     }
   #endif
 }

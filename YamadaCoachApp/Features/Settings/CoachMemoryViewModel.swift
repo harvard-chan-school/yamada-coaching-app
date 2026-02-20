@@ -146,7 +146,70 @@ final class CoachMemoryViewModel {
     return cats
   }
 
+  /// Short-term memory (7-21 days) shown as "Recent Context" (§19.1).
+  var recentContextItems: [CoachMemoryItem] {
+    sortedItems.filter { Self.isShortTermMemory($0) }
+  }
+
+  /// Long-term memory shown as "What I Know About You" (§19.1).
+  var longTermItems: [CoachMemoryItem] {
+    sortedItems.filter { !Self.isShortTermMemory($0) }
+  }
+
   // MARK: - Private
+
+  private var sortedItems: [CoachMemoryItem] {
+    items.sorted { lhs, rhs in
+      Self.memoryDate(for: lhs) > Self.memoryDate(for: rhs)
+    }
+  }
+
+  private static func isShortTermMemory(_ item: CoachMemoryItem) -> Bool {
+    let normalizedCategory = (item.category ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+      .lowercased()
+    if normalizedCategory == "episodic" {
+      return true
+    }
+    return item.expiresAt != nil
+  }
+
+  private static func memoryDate(for item: CoachMemoryItem) -> Date {
+    parseDate(item.learnedAt) ?? Date.distantPast
+  }
+
+  private static let iso8601FractionalFormatter: ISO8601DateFormatter = {
+    let formatter = ISO8601DateFormatter()
+    formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    return formatter
+  }()
+
+  private static let iso8601Formatter: ISO8601DateFormatter = {
+    let formatter = ISO8601DateFormatter()
+    formatter.formatOptions = [.withInternetDateTime]
+    return formatter
+  }()
+
+  private static let dateOnlyFormatter: DateFormatter = {
+    let formatter = DateFormatter()
+    formatter.calendar = Calendar(identifier: .gregorian)
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.timeZone = TimeZone(secondsFromGMT: 0)
+    formatter.dateFormat = "yyyy-MM-dd"
+    return formatter
+  }()
+
+  private static func parseDate(_ value: String?) -> Date? {
+    guard let value, !value.isEmpty else {
+      return nil
+    }
+    if let parsed = iso8601FractionalFormatter.date(from: value) {
+      return parsed
+    }
+    if let parsed = iso8601Formatter.date(from: value) {
+      return parsed
+    }
+    return dateOnlyFormatter.date(from: value)
+  }
 
   private func fetchFromAPI(appState: AppState) async {
     isLoading = true

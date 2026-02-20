@@ -1,7 +1,7 @@
-import XCTest
-@testable import YamadaCoachApp
-
 // swiftlint:disable file_length
+import XCTest
+import UIKit
+@testable import YamadaCoachApp
 
 // MARK: - Mock URL Protocol
 
@@ -37,9 +37,57 @@ final class MockURLProtocol: URLProtocol, @unchecked Sendable {
   override func stopLoading() {}
 }
 
+private func isValidTraceparent(_ value: String?) -> Bool {
+  guard let value else { return false }
+  let pattern = #"^00-[0-9a-f]{32}-[0-9a-f]{16}-(00|01)$"#
+  return value.range(of: pattern, options: .regularExpression) != nil
+}
+
+private func requestBodyData(_ request: URLRequest) -> Data? {
+  if let data = request.httpBody { return data }
+  guard let stream = request.httpBodyStream else { return nil }
+
+  stream.open()
+  defer { stream.close() }
+
+  let bufferSize = 16 * 1024
+  var data = Data()
+  var buffer = [UInt8](repeating: 0, count: bufferSize)
+
+  while stream.hasBytesAvailable {
+    let read = stream.read(&buffer, maxLength: bufferSize)
+    if read < 0 { return nil }
+    if read == 0 { break }
+    data.append(buffer, count: read)
+  }
+
+  return data.isEmpty ? nil : data
+}
+
+private final class RequestCounter: @unchecked Sendable {
+  private let lock = NSLock()
+  private var value = 0
+
+  func incrementAndGet() -> Int {
+    lock.withLock {
+      value += 1
+      return value
+    }
+  }
+
+  func current() -> Int {
+    lock.withLock { value }
+  }
+}
+
+private extension String {
+  var utf8Data: Data { Data(utf8) }
+}
+
 // MARK: - Tests
 
 @MainActor
+// swiftlint:disable:next type_body_length
 final class APIIntegrationTests: XCTestCase {
 
   private var apiClient: APIClient!
@@ -88,12 +136,13 @@ final class APIIntegrationTests: XCTestCase {
           "trust_stage": "building",
           "greeting": {"text": "Good morning!", "time_context": "morning"}
       }
-      """.data(using: .utf8)!
+      """.utf8Data
 
     MockURLProtocol.requestHandler = { request in
       XCTAssertTrue(request.url?.path.contains("/state/home") == true)
       XCTAssertEqual(request.httpMethod, "GET")
       XCTAssertTrue(request.value(forHTTPHeaderField: "Authorization")?.contains("Bearer") == true)
+      XCTAssertTrue(isValidTraceparent(request.value(forHTTPHeaderField: "traceparent")))
       let response = HTTPURLResponse(
         url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
       return (response, json)
@@ -116,7 +165,7 @@ final class APIIntegrationTests: XCTestCase {
           "split_count": 1,
           "typing_delay_ms": 800
       }
-      """.data(using: .utf8)!
+      """.utf8Data
 
     MockURLProtocol.requestHandler = { request in
       XCTAssertTrue(request.url?.path.contains("/chat/send") == true)
@@ -140,7 +189,7 @@ final class APIIntegrationTests: XCTestCase {
           "has_more": false,
           "limit": 50
       }
-      """.data(using: .utf8)!
+      """.utf8Data
 
     MockURLProtocol.requestHandler = { request in
       XCTAssertTrue(request.url?.path.contains("/chat/history") == true)
@@ -163,7 +212,7 @@ final class APIIntegrationTests: XCTestCase {
           "weekly_trends": {"streak_current": 5},
           "my_story": {"total_days_active": 10}
       }
-      """.data(using: .utf8)!
+      """.utf8Data
 
     MockURLProtocol.requestHandler = { request in
       XCTAssertTrue(request.url?.path.contains("/state/page/journey") == true)
@@ -196,7 +245,7 @@ final class APIIntegrationTests: XCTestCase {
           },
           "proposals": []
       }
-      """.data(using: .utf8)!
+      """.utf8Data
 
     MockURLProtocol.requestHandler = { request in
       XCTAssertTrue(request.url?.path.contains("/memory") == true)
@@ -222,7 +271,7 @@ final class APIIntegrationTests: XCTestCase {
               "goal": "lose_weight"
           }
       }
-      """.data(using: .utf8)!
+      """.utf8Data
 
     MockURLProtocol.requestHandler = { request in
       XCTAssertTrue(request.url?.path.contains("/account/profile") == true)
@@ -246,7 +295,7 @@ final class APIIntegrationTests: XCTestCase {
               "voice_meta_enabled": false
           }
       }
-      """.data(using: .utf8)!
+      """.utf8Data
 
     MockURLProtocol.requestHandler = { request in
       XCTAssertTrue(request.url?.path.contains("/account/voice-settings") == true)
@@ -274,7 +323,7 @@ final class APIIntegrationTests: XCTestCase {
               "voice_meta_enabled": false
           }
       }
-      """.data(using: .utf8)!
+      """.utf8Data
 
     MockURLProtocol.requestHandler = { request in
       XCTAssertTrue(request.url?.path.contains("/account/voice-settings") == true)
@@ -301,7 +350,7 @@ final class APIIntegrationTests: XCTestCase {
     MockURLProtocol.requestHandler = { request in
       let response = HTTPURLResponse(
         url: request.url!, statusCode: 500, httpVersion: nil, headerFields: nil)!
-      return (response, "Internal Server Error".data(using: .utf8)!)
+      return (response, "Internal Server Error".utf8Data)
     }
 
     do {
@@ -318,11 +367,38 @@ final class APIIntegrationTests: XCTestCase {
     }
   }
 
+  func testResponseTraceIdCaptured() async throws {
+    let json = """
+      {
+          "schema_version": "3.0",
+          "user_id": "test_user",
+          "trust_stage": "building",
+          "greeting": {"text": "Good morning!", "time_context": "morning"}
+      }
+      """.utf8Data
+
+    MockURLProtocol.requestHandler = { request in
+      XCTAssertTrue(isValidTraceparent(request.value(forHTTPHeaderField: "traceparent")))
+      let response = HTTPURLResponse(
+        url: request.url!,
+        statusCode: 200,
+        httpVersion: nil,
+        headerFields: ["X-Trace-Id": "trace_1234567890abcdef1234567890abcdef"]
+      )!
+      return (response, json)
+    }
+
+    _ = try await apiClient.fetchHomeState()
+    XCTAssertEqual(
+      apiClient.lastResponseTraceId,
+      "trace_1234567890abcdef1234567890abcdef")
+  }
+
   func testDecodingError() async {
     MockURLProtocol.requestHandler = { request in
       let response = HTTPURLResponse(
         url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
-      return (response, "not json".data(using: .utf8)!)
+      return (response, "not json".utf8Data)
     }
 
     do {
@@ -342,7 +418,7 @@ final class APIIntegrationTests: XCTestCase {
   // MARK: - Auth Header
 
   func testAuthorizationHeaderIncluded() async throws {
-    let json = "{}".data(using: .utf8)!
+    let json = "{}".utf8Data
 
     MockURLProtocol.requestHandler = { request in
       let authHeader = request.value(forHTTPHeaderField: "Authorization")
@@ -367,7 +443,7 @@ final class APIIntegrationTests: XCTestCase {
           ],
           "total_count": 1
       }
-      """.data(using: .utf8)!
+      """.utf8Data
 
     MockURLProtocol.requestHandler = { request in
       XCTAssertTrue(request.url?.path.contains("/api/v1/retrieve") == true)
@@ -391,7 +467,7 @@ final class APIIntegrationTests: XCTestCase {
           "total_steps": 7,
           "completed": false
       }
-      """.data(using: .utf8)!
+      """.utf8Data
 
     MockURLProtocol.requestHandler = { request in
       XCTAssertTrue(request.url?.path.contains("/onboarding/step") == true)
@@ -404,6 +480,74 @@ final class APIIntegrationTests: XCTestCase {
     let status = try await apiClient.completeOnboardingStep(step: 2, data: ["name": "Test"])
     XCTAssertEqual(status.currentStep, 3)
     XCTAssertEqual(status.completed, false)
+  }
+
+  // MARK: - Todos
+
+  func testPerformTodoAction() async throws {
+    let json = """
+      {
+          "status": "ok",
+          "plan_state": {"plan_version": 2},
+          "todo": {
+              "todo_instance_id": "TODO-123",
+              "status": "completed"
+          }
+      }
+      """.utf8Data
+
+    MockURLProtocol.requestHandler = { request in
+      XCTAssertTrue(request.url?.path.contains("/todos/TODO-123/action") == true)
+      XCTAssertEqual(request.httpMethod, "POST")
+      guard
+        let body = requestBodyData(request),
+        let payload = try? JSONSerialization.jsonObject(with: body) as? [String: Any]
+      else {
+        XCTFail("Missing JSON body for todo action request")
+        throw URLError(.badServerResponse)
+      }
+      XCTAssertEqual(payload["user_id"] as? String, "test_user")
+      XCTAssertEqual(payload["action"] as? String, "complete")
+      XCTAssertEqual(payload["date_local"] as? String, "2026-02-20")
+      let response = HTTPURLResponse(
+        url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+      return (response, json)
+    }
+
+    let response = try await apiClient.performTodoAction(
+      todoId: "TODO-123",
+      action: "complete",
+      dateLocal: "2026-02-20"
+    )
+    XCTAssertEqual(response.status, "ok")
+    XCTAssertEqual(response.todo?.todoInstanceId, "TODO-123")
+    XCTAssertEqual(response.todo?.status, "completed")
+  }
+
+  // MARK: - Account Management
+
+  func testDeleteAccountUsesQueryParameter() async throws {
+    let json = """
+      {"status": "ok"}
+      """.utf8Data
+
+    MockURLProtocol.requestHandler = { request in
+      XCTAssertEqual(request.httpMethod, "DELETE")
+      XCTAssertTrue(request.url?.path.contains("/account") == true)
+      let components = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)
+      let queryItems = components?.queryItems ?? []
+      XCTAssertEqual(
+        queryItems.first(where: { $0.name == "user_id" })?.value,
+        "test_user"
+      )
+      XCTAssertNil(request.httpBody)
+      let response = HTTPURLResponse(
+        url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+      return (response, json)
+    }
+
+    let response = try await apiClient.deleteAccount()
+    XCTAssertEqual(response.status, "ok")
   }
 
   // MARK: - Science Library
@@ -425,7 +569,7 @@ final class APIIntegrationTests: XCTestCase {
               "total_count": 1
           }
       }
-      """.data(using: .utf8)!
+      """.utf8Data
 
     MockURLProtocol.requestHandler = { request in
       XCTAssertTrue(request.url?.path.contains("/state/page/settings") == true)
@@ -451,7 +595,7 @@ final class APIIntegrationTests: XCTestCase {
               "total_count": 0
           }
       }
-      """.data(using: .utf8)!
+      """.utf8Data
 
     MockURLProtocol.requestHandler = { request in
       XCTAssertTrue(request.url?.query?.contains("category=Nutrition") == true)
@@ -469,7 +613,7 @@ final class APIIntegrationTests: XCTestCase {
   func testReportCelebration() async throws {
     let json = """
       {"status": "ok"}
-      """.data(using: .utf8)!
+      """.utf8Data
 
     MockURLProtocol.requestHandler = { request in
       XCTAssertTrue(request.url?.path.contains("/events") == true)
@@ -492,7 +636,7 @@ final class APIIntegrationTests: XCTestCase {
           "refresh_token": "new_refresh",
           "token_type": "bearer"
       }
-      """.data(using: .utf8)!
+      """.utf8Data
 
     MockURLProtocol.requestHandler = { request in
       XCTAssertTrue(request.url?.path.contains("/auth/token") == true)
@@ -507,12 +651,90 @@ final class APIIntegrationTests: XCTestCase {
     XCTAssertEqual(response.refreshToken, "new_refresh")
   }
 
+  func test401TriggersTokenRefreshAndRequestRetry() async throws {
+    let refreshedTokenJSON = """
+      {
+          "access_token": "refreshed_access",
+          "refresh_token": "refreshed_refresh",
+          "token_type": "bearer"
+      }
+      """.utf8Data
+    let homeJSON = """
+      {
+          "schema_version": "3.0",
+          "user_id": "test_user",
+          "trust_stage": "building",
+          "greeting": {"text": "Recovered", "time_context": "morning"}
+      }
+      """.utf8Data
+
+    let counter = RequestCounter()
+    MockURLProtocol.requestHandler = makeTokenRefreshRetryHandler(
+      counter: counter,
+      refreshedTokenJSON: refreshedTokenJSON,
+      homeJSON: homeJSON
+    )
+
+    let state = try await apiClient.fetchHomeState()
+    XCTAssertEqual(state.userId, "test_user")
+    XCTAssertEqual(tokenManager.accessToken, "refreshed_access")
+    XCTAssertEqual(tokenManager.refreshToken, "refreshed_refresh")
+    XCTAssertEqual(counter.current(), 3)
+  }
+
+  private func makeTokenRefreshRetryHandler(
+    counter: RequestCounter,
+    refreshedTokenJSON: Data,
+    homeJSON: Data
+  ) -> @Sendable (URLRequest) throws -> (HTTPURLResponse, Data) {
+    { request in
+      let currentCall = counter.incrementAndGet()
+      let path = request.url?.path ?? ""
+      switch currentCall {
+      case 1:
+        XCTAssertTrue(path.contains("/state/home"))
+        XCTAssertEqual(
+          request.value(forHTTPHeaderField: "Authorization"),
+          "Bearer test_access_token"
+        )
+        let unauthorized = HTTPURLResponse(
+          url: request.url!, statusCode: 401, httpVersion: nil, headerFields: nil)!
+        return (unauthorized, "{}".utf8Data)
+      case 2:
+        XCTAssertTrue(path.contains("/auth/token/refresh"))
+        XCTAssertEqual(request.httpMethod, "POST")
+        guard
+          let body = requestBodyData(request),
+          let payload = try? JSONSerialization.jsonObject(with: body) as? [String: Any]
+        else {
+          XCTFail("Missing refresh request body")
+          throw URLError(.badServerResponse)
+        }
+        XCTAssertEqual(payload["refresh_token"] as? String, "test_refresh_token")
+        let refreshed = HTTPURLResponse(
+          url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+        return (refreshed, refreshedTokenJSON)
+      case 3:
+        XCTAssertTrue(path.contains("/state/home"))
+        XCTAssertEqual(
+          request.value(forHTTPHeaderField: "Authorization"),
+          "Bearer refreshed_access"
+        )
+        let success = HTTPURLResponse(
+          url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+        return (success, homeJSON)
+      default:
+        throw URLError(.badServerResponse)
+      }
+    }
+  }
+
   // MARK: - Confirm Meal
 
   func testConfirmMealAPI() async throws {
     let json = """
       {"status": "ok", "meal_id": "meal_456"}
-      """.data(using: .utf8)!
+      """.utf8Data
 
     MockURLProtocol.requestHandler = { request in
       XCTAssertTrue(request.url?.path.contains("/nutrition/confirm") == true)
@@ -542,7 +764,8 @@ final class APIIntegrationTests: XCTestCase {
 ///
 /// Optional env:
 /// - `YAMADA_TEST_MEAL_API_URL` (defaults to backend URL)
-/// - `YAMADA_TEST_USER_ID` (prefix; random suffix is appended per test)
+/// - `YAMADA_TEST_USER_ID` (exact user id by default)
+/// - `YAMADA_TEST_USER_ID_RANDOM_SUFFIX` (optional; append random suffix when true)
 @MainActor
 final class APILiveIntegrationTests: XCTestCase {
 
@@ -551,52 +774,94 @@ final class APILiveIntegrationTests: XCTestCase {
     let mealAPIURL: URL
     let authSecret: String
     let userId: String
-
-    private static let defaultConfigPath = "/tmp/yamada_live_api_test_config.json"
+    let includeMealAnalysis: Bool
 
     static func load(from environment: [String: String]) -> LiveConfig? {
-      let configPath = environment["YAMADA_LIVE_TEST_CONFIG_PATH"] ?? defaultConfigPath
-      let fileValues = loadConfigFile(path: configPath)
-      let defaults = UserDefaults.standard
+      let fileValues = loadConfigValues(from: environment)
+      let defaultsValues = loadDefaults()
 
       func value(_ key: String) -> String? {
-        if let envValue = environment[key], !envValue.isEmpty {
-          return envValue
-        }
-        if let fileValue = fileValues[key], !fileValue.isEmpty {
-          return fileValue
-        }
-        if let defaultsValue = defaults.string(forKey: key), !defaultsValue.isEmpty {
-          return defaultsValue
-        }
-        return nil
+        resolvedValue(
+          key: key,
+          environment: environment,
+          fileValues: fileValues,
+          defaultsValues: defaultsValues
+        )
       }
 
-      let enabledValue = value("YAMADA_LIVE_API_TESTS")?.lowercased() ?? "0"
-      let isEnabled = enabledValue == "1" || enabledValue == "true" || enabledValue == "yes"
-      guard isEnabled else { return nil }
-
-      guard
-        let backendRaw = value("YAMADA_TEST_BACKEND_URL"),
-        let backendURL = URL(string: backendRaw),
-        !backendRaw.isEmpty
-      else {
-        return nil
-      }
+      guard parseBool(value("YAMADA_LIVE_API_TESTS"), defaultValue: false) else { return nil }
+      guard let backendURL = parseBackendURL(value("YAMADA_TEST_BACKEND_URL")) else { return nil }
       let mealURL = URL(string: value("YAMADA_TEST_MEAL_API_URL") ?? "") ?? backendURL
       guard let secret = value("YAMADA_TEST_AUTH_SECRET"), !secret.isEmpty else {
         return nil
       }
 
       let baseUserId = value("YAMADA_TEST_USER_ID") ?? "ios_live_test_user"
-      let suffix = UUID().uuidString.prefix(8)
-      let userId = "\(baseUserId)_\(suffix)"
+      let userId: String
+      if parseBool(value("YAMADA_TEST_USER_ID_RANDOM_SUFFIX"), defaultValue: false) {
+        let suffix = UUID().uuidString.prefix(8)
+        userId = "\(baseUserId)_\(suffix)"
+      } else {
+        userId = baseUserId
+      }
+      let includeMealAnalysis = parseBool(
+        value("YAMADA_LIVE_INCLUDE_MEAL_ANALYSIS"),
+        defaultValue: false
+      )
       return LiveConfig(
         backendURL: backendURL,
         mealAPIURL: mealURL,
         authSecret: secret,
-        userId: userId
+        userId: userId,
+        includeMealAnalysis: includeMealAnalysis
       )
+    }
+
+    private static func loadConfigValues(from environment: [String: String]) -> [String: String] {
+      guard
+        let configPath = environment["YAMADA_LIVE_TEST_CONFIG_PATH"],
+        !configPath.isEmpty
+      else {
+        return [:]
+      }
+      return loadConfigFile(path: configPath)
+    }
+
+    private static func resolvedValue(
+      key: String,
+      environment: [String: String],
+      fileValues: [String: String],
+      defaultsValues: [String: String]
+    ) -> String? {
+      if let envValue = environment[key], !envValue.isEmpty {
+        return envValue
+      }
+      if let fileValue = fileValues[key], !fileValue.isEmpty {
+        return fileValue
+      }
+      if let defaultsValue = defaultsValues[key], !defaultsValue.isEmpty {
+        return defaultsValue
+      }
+      return nil
+    }
+
+    private static func parseBackendURL(_ raw: String?) -> URL? {
+      guard let raw, !raw.isEmpty else {
+        return nil
+      }
+      return URL(string: raw)
+    }
+
+    private static func parseBool(_ raw: String?, defaultValue: Bool) -> Bool {
+      guard let raw else { return defaultValue }
+      switch raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
+      case "1", "true", "yes", "on":
+        return true
+      case "0", "false", "no", "off":
+        return false
+      default:
+        return defaultValue
+      }
     }
 
     private static func loadConfigFile(path: String) -> [String: String] {
@@ -622,6 +887,49 @@ final class APILiveIntegrationTests: XCTestCase {
       }
       return values
     }
+
+    private static func loadDefaults() -> [String: String] {
+      let keys = [
+        "YAMADA_LIVE_API_TESTS",
+        "YAMADA_TEST_BACKEND_URL",
+        "YAMADA_TEST_AUTH_SECRET",
+        "YAMADA_TEST_USER_ID",
+        "YAMADA_TEST_USER_ID_RANDOM_SUFFIX",
+        "YAMADA_TEST_MEAL_API_URL",
+        "YAMADA_LIVE_INCLUDE_MEAL_ANALYSIS"
+      ]
+
+      var stores: [UserDefaults] = [UserDefaults.standard]
+      let mainBundleIdentifier = Bundle.main.bundleIdentifier
+      for suite in ["com.yamadacoach.app", "com.yamadacoach.app.tests"] {
+        if suite == mainBundleIdentifier {
+          continue
+        }
+        if let scopedDefaults = UserDefaults(suiteName: suite) {
+          stores.append(scopedDefaults)
+        }
+      }
+
+      var values: [String: String] = [:]
+      for key in keys {
+        for defaults in stores where values[key] == nil {
+          if let string = defaults.string(forKey: key), !string.isEmpty {
+            values[key] = string
+            break
+          }
+          guard let object = defaults.object(forKey: key) else { continue }
+          switch object {
+          case let bool as Bool:
+            values[key] = bool ? "1" : "0"
+          case let number as NSNumber:
+            values[key] = number.stringValue
+          default:
+            break
+          }
+        }
+      }
+      return values
+    }
   }
 
   private var config: LiveConfig!
@@ -635,7 +943,7 @@ final class APILiveIntegrationTests: XCTestCase {
     guard let config = LiveConfig.load(from: ProcessInfo.processInfo.environment) else {
       throw XCTSkip(
         "Live API tests are disabled or misconfigured. "
-          + "Set YAMADA_LIVE_API_TESTS=1, YAMADA_TEST_BACKEND_URL, YAMADA_TEST_AUTH_SECRET."
+          + "Set YAMADA_LIVE_API_TESTS=1 with backend/auth settings (env or simulator defaults)."
       )
     }
     self.config = config
@@ -699,6 +1007,11 @@ final class APILiveIntegrationTests: XCTestCase {
 
     let export = try await apiClient.exportAccountData()
     XCTAssertEqual(export.status, "ok")
+
+    if config.includeMealAnalysis {
+      let foodSearch = try await apiClient.searchFood(query: "apple", limit: 3)
+      XCTAssertNotNil(foodSearch.results)
+    }
   }
 
   func testLiveWriteFlows() async throws {
@@ -710,11 +1023,18 @@ final class APILiveIntegrationTests: XCTestCase {
     try await runProfileAndVoiceFlow()
     try await runMemoryCRUDFlow()
     try await runOnboardingAndNutritionFlow()
+    try await runTodoActionFlow()
+    try await runTokenRefreshFlow()
     try await runPushAndLiveActivityFlow()
+    if config.includeMealAnalysis {
+      try await runMealAnalysisFlow()
+    }
 
     if let feedbackMessageId {
       try await apiClient.sendFeedback(messageId: feedbackMessageId, rating: 4)
     }
+
+    try await runAccountDeleteFlow()
   }
 
   private func runChatFlow() async throws -> String? {
@@ -805,6 +1125,60 @@ final class APILiveIntegrationTests: XCTestCase {
     XCTAssertEqual(meal.status, "ok")
   }
 
+  private func runTodoActionFlow() async throws {
+    let todos = try await apiClient.fetchActiveTodos()
+    let todoId = todos.todos?.first?.todoInstanceId
+    XCTAssertNotNil(todoId, "Expected at least one active todo from backend state")
+    guard let todoId else { return }
+
+    let action = try await apiClient.performTodoAction(
+      todoId: todoId,
+      action: "accept",
+      dateLocal: Self.localDateString()
+    )
+    XCTAssertEqual(action.status, "ok")
+    XCTAssertEqual(action.todo?.todoInstanceId, todoId)
+    XCTAssertNotNil(action.planState?.planVersion)
+  }
+
+  private func runTokenRefreshFlow() async throws {
+    let previousRefresh = try XCTUnwrap(tokenManager.refreshToken)
+    let staleAccess = "stale_access_\(UUID().uuidString)"
+    tokenManager.setTokens(access: staleAccess, refresh: previousRefresh)
+
+    let state = try await apiClient.fetchHomeState(forceRefresh: true)
+    XCTAssertEqual(state.userId, config.userId)
+
+    let refreshedAccess = try XCTUnwrap(tokenManager.accessToken)
+    let refreshedRefresh = try XCTUnwrap(tokenManager.refreshToken)
+    XCTAssertNotEqual(refreshedAccess, staleAccess)
+    XCTAssertNotEqual(refreshedRefresh, previousRefresh)
+  }
+
+  private func runMealAnalysisFlow() async throws {
+    let sampleImageData = try Self.makeSampleJPEGData()
+
+    let complete = try await apiClient.uploadMealAnalysis(imageData: sampleImageData)
+    XCTAssertFalse(complete.analysisId.isEmpty)
+
+    var progressCount = 0
+    var completeCount = 0
+    var streamedAnalysisId: String?
+    for try await event in apiClient.streamMealAnalysis(imageData: sampleImageData) {
+      switch event {
+      case .progress:
+        progressCount += 1
+      case .complete(let payload):
+        completeCount += 1
+        streamedAnalysisId = payload.analysisId
+      }
+    }
+
+    XCTAssertGreaterThan(progressCount + completeCount, 0)
+    XCTAssertGreaterThanOrEqual(completeCount, 1)
+    XCTAssertFalse((streamedAnalysisId ?? "").isEmpty)
+  }
+
   private func runPushAndLiveActivityFlow() async throws {
     let push = try await apiClient.registerPushToken(
       userId: config.userId,
@@ -830,6 +1204,11 @@ final class APILiveIntegrationTests: XCTestCase {
     XCTAssertEqual(liveUpdate.updated, true)
   }
 
+  private func runAccountDeleteFlow() async throws {
+    let deleted = try await apiClient.deleteAccount()
+    XCTAssertEqual(deleted.status, "ok")
+  }
+
   private func authenticate() async throws {
     let token = AuthViewModel.computeHMACToken(
       userId: config.userId,
@@ -850,6 +1229,29 @@ final class APILiveIntegrationTests: XCTestCase {
       try JSONSerialization.jsonObject(with: data) as? [String: Any]
     )
     XCTAssertEqual(payload["status"] as? String, "ok")
+  }
+
+  private static func localDateString() -> String {
+    let formatter = DateFormatter()
+    formatter.calendar = Calendar(identifier: .gregorian)
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.timeZone = TimeZone(secondsFromGMT: 0)
+    formatter.dateFormat = "yyyy-MM-dd"
+    return formatter.string(from: Date())
+  }
+
+  private static func makeSampleJPEGData() throws -> Data {
+    let renderer = UIGraphicsImageRenderer(size: CGSize(width: 16, height: 16))
+    let image = renderer.image { context in
+      UIColor.systemGreen.setFill()
+      context.fill(CGRect(x: 0, y: 0, width: 16, height: 16))
+      UIColor.white.setFill()
+      context.fill(CGRect(x: 4, y: 4, width: 8, height: 8))
+    }
+    guard let data = image.jpegData(compressionQuality: 0.82) else {
+      throw APIError.decodingFailed(NSError(domain: "APILiveIntegrationTests", code: -1))
+    }
+    return data
   }
 }
 // swiftlint:enable type_body_length

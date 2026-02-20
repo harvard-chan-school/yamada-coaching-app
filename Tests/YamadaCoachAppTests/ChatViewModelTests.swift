@@ -12,6 +12,7 @@ final class ChatViewModelTests: XCTestCase {
     XCTAssertTrue(vm.messages.isEmpty)
     XCTAssertTrue(vm.inputText.isEmpty)
     XCTAssertFalse(vm.isCoachTyping)
+    XCTAssertNil(vm.continuitySignal)
     XCTAssertNil(vm.quickReplies)
     XCTAssertNil(vm.lastSafety)
     XCTAssertNil(vm.selectedEvidence)
@@ -168,5 +169,57 @@ final class ChatViewModelTests: XCTestCase {
     // Contains user messages
     let userMessages = history.filter { $0.role == "user" }
     XCTAssertEqual(userMessages.count, 2)
+  }
+
+  // MARK: - Continuity Signal (§15.1)
+
+  func testBuildContinuitySignalUsesLatestUserMessage() {
+    let messages = [
+      ChatHistoryMessage(
+        messageId: "A1", role: "coach", content: "How was your week?", messageType: "text",
+        exposureId: nil, institutionShort: nil, createdAt: nil
+      ),
+      ChatHistoryMessage(
+        messageId: "A2", role: "user", content: "I keep skipping breakfast on weekdays.",
+        messageType: "text", exposureId: nil, institutionShort: nil, createdAt: nil
+      ),
+      ChatHistoryMessage(
+        messageId: "A3", role: "coach", content: "Thanks for sharing.", messageType: "text",
+        exposureId: nil, institutionShort: nil, createdAt: nil
+      )
+    ]
+
+    let signal = ChatViewModel.buildContinuitySignal(from: messages)
+    XCTAssertEqual(signal, "Last time you mentioned \"I keep skipping breakfast on weekdays.\"")
+  }
+
+  func testBuildContinuitySignalExcludesCurrentUserMessage() {
+    let messages = [
+      ChatHistoryMessage(
+        messageId: "B1", role: "user", content: "Protein at lunch helps me.", messageType: "text",
+        exposureId: nil, institutionShort: nil, createdAt: nil
+      ),
+      ChatHistoryMessage(
+        messageId: "B2", role: "user", content: "Today I had salad.", messageType: "text",
+        exposureId: nil, institutionShort: nil, createdAt: nil
+      )
+    ]
+
+    let signal = ChatViewModel.buildContinuitySignal(
+      from: messages,
+      excludingMostRecentUserMessage: true
+    )
+    XCTAssertEqual(signal, "Last time you mentioned \"Protein at lunch helps me.\"")
+  }
+
+  func testBuildContinuitySignalReturnsNilWithoutUserMessage() {
+    let messages = [
+      ChatHistoryMessage(
+        messageId: "C1", role: "coach", content: "How can I help?", messageType: "text",
+        exposureId: nil, institutionShort: nil, createdAt: nil
+      )
+    ]
+
+    XCTAssertNil(ChatViewModel.buildContinuitySignal(from: messages))
   }
 }

@@ -5,6 +5,7 @@
 # Primary lint engine is swift-format from the active Xcode toolchain to avoid
 # parser/toolchain skew (e.g. PATH pointing to older swift-format binaries).
 # SwiftLint is treated as optional enhancement and runs when installed.
+# ShellCheck is used for shell scripts with warning-level findings.
 
 set -euo pipefail
 
@@ -51,6 +52,32 @@ else
 
     echo "note: swiftlint is not installed; skipped SwiftLint checks."
     echo "note: install optional tooling with 'make bootstrap-tools'."
+fi
+
+SHELL_FILES=()
+while IFS= read -r file; do
+    SHELL_FILES+=("$file")
+done < <(find scripts -maxdepth 1 -name '*.sh' -print | sort)
+
+if [ "${#SHELL_FILES[@]}" -gt 0 ]; then
+    if command -v shellcheck >/dev/null 2>&1; then
+        echo "Using shellcheck: $(command -v shellcheck)"
+        shellcheck -S warning "${SHELL_FILES[@]}"
+    else
+        REQUIRE_SHELLCHECK="${REQUIRE_SHELLCHECK:-0}"
+        if [ "${CI:-}" = "true" ]; then
+            REQUIRE_SHELLCHECK=1
+        fi
+
+        if [ "$REQUIRE_SHELLCHECK" = "1" ]; then
+            echo "error: shellcheck is required in this environment but not installed." >&2
+            echo "hint: run 'make bootstrap-tools' to install shellcheck via Homebrew." >&2
+            exit 1
+        fi
+
+        echo "note: shellcheck is not installed; skipped shell lint checks."
+        echo "note: install optional tooling with 'make bootstrap-tools'."
+    fi
 fi
 
 echo "Lint complete."

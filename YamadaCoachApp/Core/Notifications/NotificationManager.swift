@@ -62,13 +62,13 @@ final class NotificationManager: NSObject {
         registerNotificationCategories()
       }
       if let userId, let eventLogger {
-        eventLogger.logPushPermissionResult(granted: granted, userId: userId)
+        eventLogger.logPushPermissionStatus(status: authorizationStatus, userId: userId)
       }
-      return granted
+      return authorizationStatus.isEnabled
     } catch {
       await refreshAuthorizationStatus()
       if let userId, let eventLogger {
-        eventLogger.logPushPermissionResult(granted: false, userId: userId)
+        eventLogger.logPushPermissionStatus(status: authorizationStatus, userId: userId)
       }
       return false
     }
@@ -78,19 +78,25 @@ final class NotificationManager: NSObject {
   func refreshAuthorizationStatus() async {
     let center = UNUserNotificationCenter.current()
     let settings = await center.notificationSettings()
-    switch settings.authorizationStatus {
+    authorizationStatus = Self.mapAuthorizationStatus(settings.authorizationStatus)
+  }
+
+  nonisolated static func mapAuthorizationStatus(
+    _ authorizationStatus: UNAuthorizationStatus
+  ) -> NotificationAuthorizationStatus {
+    switch authorizationStatus {
     case .notDetermined:
-      authorizationStatus = .notDetermined
+      return .notDetermined
     case .authorized:
-      authorizationStatus = .authorized
+      return .authorized
     case .denied:
-      authorizationStatus = .denied
+      return .denied
     case .provisional:
-      authorizationStatus = .provisional
+      return .provisional
     case .ephemeral:
-      authorizationStatus = .authorized
+      return .authorized
     @unknown default:
-      authorizationStatus = .notDetermined
+      return .notDetermined
     }
   }
 
@@ -244,6 +250,26 @@ final class NotificationManager: NSObject {
 
 extension NotificationManager: UNUserNotificationCenterDelegate {
 
+  nonisolated static func resolveScreen(from userInfo: [AnyHashable: Any]) -> String? {
+    if let screen = userInfo["screen"] as? String, !screen.isEmpty {
+      return screen
+    }
+
+    if let data = userInfo["data"] as? [String: Any] {
+      if let nestedScreen = data["screen"] as? String, !nestedScreen.isEmpty {
+        return nestedScreen
+      }
+    }
+
+    if let data = userInfo["data"] as? [AnyHashable: Any] {
+      if let nestedScreen = data["screen"] as? String, !nestedScreen.isEmpty {
+        return nestedScreen
+      }
+    }
+
+    return nil
+  }
+
   /// Foreground notification presentation — show banner + sound.
   nonisolated func userNotificationCenter(
     _ center: UNUserNotificationCenter,
@@ -271,31 +297,42 @@ extension NotificationManager: UNUserNotificationCenterDelegate {
   ) async {
     let actionId = response.actionIdentifier
     let category = response.notification.request.content.categoryIdentifier
-    let screen = response.notification.request.content.userInfo["screen"] as? String
+    let screen = Self.resolveScreen(from: response.notification.request.content.userInfo)
+    await processNotificationInteraction(
+      actionIdentifier: actionId,
+      category: category,
+      screen: screen
+    )
+  }
 
-    // Log notification tap event
-    if let userId = await self.userId, let eventLogger = await self.eventLogger {
-      let resolvedAction = actionId == UNNotificationDefaultActionIdentifier ? nil : actionId
-      await eventLogger.logPushNotificationTapped(
+  // MARK: - Action Handlers
+
+  func processNotificationInteraction(
+    actionIdentifier: String,
+    category: String,
+    screen: String?
+  ) async {
+    if let userId, let eventLogger {
+      let resolvedAction =
+        actionIdentifier == UNNotificationDefaultActionIdentifier ? nil : actionIdentifier
+      eventLogger.logPushNotificationTapped(
         category: category, actionId: resolvedAction, userId: userId
       )
     }
 
-    switch actionId {
+    switch actionIdentifier {
     case UNNotificationDefaultActionIdentifier:
-      await handleNotificationTap(screen: screen)
+      handleNotificationTap(screen: screen)
     case NotificationAction.logMeal.rawValue:
-      await handleDeepLink(to: "log")
+      handleDeepLink(to: "log")
     case NotificationAction.completeHabit.rawValue:
-      await handleDeepLink(to: "home")
+      handleDeepLink(to: "home")
     case NotificationAction.dismiss.rawValue:
       break
     default:
       break
     }
   }
-
-  // MARK: - Action Handlers
 
   private func handleNotificationTap(screen: String?) {
     guard let screen else { return }

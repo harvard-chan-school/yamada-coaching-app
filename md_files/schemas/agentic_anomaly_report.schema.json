@@ -1,0 +1,214 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://yamada-coach.dev/schemas/agentic_anomaly_report.schema.json",
+  "title": "Agentic Anomaly Report v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "generated_at",
+    "seed",
+    "runner",
+    "summary",
+    "scenarios",
+    "anomalies"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "agentic_anomaly_report_v1"
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "seed": {
+      "type": "string",
+      "minLength": 1
+    },
+    "runner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scenario_count",
+        "anomaly_count",
+        "critical_count",
+        "high_count",
+        "medium_count",
+        "low_count"
+      ],
+      "properties": {
+        "scenario_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "anomaly_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "critical_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "high_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "medium_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "low_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "scenarios": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/scenario"
+      }
+    },
+    "anomalies": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/anomaly"
+      }
+    }
+  },
+  "$defs": {
+    "scenario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "screen",
+        "mock_variant",
+        "artifacts"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "screen": {
+          "type": "string"
+        },
+        "mock_variant": {
+          "type": "string"
+        },
+        "deep_link": {
+          "type": "string"
+        },
+        "artifacts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "screenshot_before",
+            "log_path"
+          ],
+          "properties": {
+            "screenshot_before": {
+              "type": "string"
+            },
+            "screenshot_after": {
+              "type": "string"
+            },
+            "log_path": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "anomaly": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "scenario_id",
+        "severity",
+        "category",
+        "summary",
+        "reproducibility",
+        "trace_links",
+        "repro_command"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "scenario_id": {
+          "type": "string"
+        },
+        "severity": {
+          "type": "string",
+          "enum": [
+            "critical",
+            "high",
+            "medium",
+            "low"
+          ]
+        },
+        "category": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "reproducibility": {
+          "type": "string",
+          "enum": [
+            "always",
+            "intermittent",
+            "unknown"
+          ]
+        },
+        "trace_links": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "screenshot",
+            "log_path"
+          ],
+          "properties": {
+            "screenshot": {
+              "type": "string"
+            },
+            "log_path": {
+              "type": "string"
+            },
+            "trace_id": {
+              "type": "string"
+            }
+          }
+        },
+        "suspected_modules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "repro_command": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

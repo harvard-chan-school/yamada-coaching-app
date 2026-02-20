@@ -51,7 +51,7 @@ struct APIConfiguration: Sendable {
   /// Resolution priority:
   /// 1. `YAMADA_DEV_HOST` env var (Scheme launch environment)
   /// 2. `UserDefaults["dev_api_host"]`
-  /// 3. fallback hardcoded LAN IP
+  /// 3. fallback loopback host for simulator-local development
   private static var devHost: String {
     let env = ProcessInfo.processInfo.environment["YAMADA_DEV_HOST"]?
       .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -65,7 +65,8 @@ struct APIConfiguration: Sendable {
       return saved
     }
 
-    return "192.168.11.40"
+    // Safe default for local simulator. Real-device runs should set YAMADA_DEV_HOST.
+    return "127.0.0.1"
   }
 
   static let development = APIConfiguration(

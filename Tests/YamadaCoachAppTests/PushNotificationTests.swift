@@ -1,4 +1,5 @@
 import XCTest
+import UserNotifications
 
 @testable import YamadaCoachApp
 
@@ -104,6 +105,45 @@ final class PushNotificationTests: XCTestCase {
     XCTAssertTrue(NotificationAuthorizationStatus.provisional.isEnabled)
   }
 
+  func testAuthorizationStatusMappingMatrix() {
+    XCTAssertEqual(NotificationManager.mapAuthorizationStatus(.authorized), .authorized)
+    XCTAssertEqual(NotificationManager.mapAuthorizationStatus(.provisional), .provisional)
+    XCTAssertEqual(NotificationManager.mapAuthorizationStatus(.denied), .denied)
+    XCTAssertEqual(NotificationManager.mapAuthorizationStatus(.notDetermined), .notDetermined)
+    XCTAssertEqual(NotificationManager.mapAuthorizationStatus(.ephemeral), .authorized)
+  }
+
+  func testPushPermissionEventPayloadMatrix() {
+    let authorized = EventLogger.pushPermissionEventPayload(for: .authorized)
+    XCTAssertEqual(authorized?.eventType, "NOTIFICATION_PERMISSION_GRANTED")
+    XCTAssertEqual(authorized?.normalizedEvent["permission_status"]?.stringValue, "authorized")
+    if case .bool(let value)? = authorized?.normalizedEvent["granted"] {
+      XCTAssertTrue(value)
+    } else {
+      XCTFail("Authorized payload should include granted=true")
+    }
+
+    let provisional = EventLogger.pushPermissionEventPayload(for: .provisional)
+    XCTAssertEqual(provisional?.eventType, "NOTIFICATION_PERMISSION_GRANTED")
+    XCTAssertEqual(provisional?.normalizedEvent["permission_status"]?.stringValue, "provisional")
+    if case .bool(let value)? = provisional?.normalizedEvent["granted"] {
+      XCTAssertTrue(value)
+    } else {
+      XCTFail("Provisional payload should include granted=true")
+    }
+
+    let denied = EventLogger.pushPermissionEventPayload(for: .denied)
+    XCTAssertEqual(denied?.eventType, "NOTIFICATION_PERMISSION_DENIED")
+    XCTAssertEqual(denied?.normalizedEvent["permission_status"]?.stringValue, "denied")
+    if case .bool(let value)? = denied?.normalizedEvent["granted"] {
+      XCTAssertFalse(value)
+    } else {
+      XCTFail("Denied payload should include granted=false")
+    }
+
+    XCTAssertNil(EventLogger.pushPermissionEventPayload(for: .notDetermined))
+  }
+
   // MARK: - PushTokenRegistrationRequest
 
   func testPushTokenRegistrationRequestEncoding() throws {
@@ -199,5 +239,72 @@ final class PushNotificationTests: XCTestCase {
 
     // Cleanup
     UserDefaults.standard.removeObject(forKey: "com.yamadacoach.notificationSettings")
+  }
+
+  func testResolveScreenFromUserInfoRootKey() {
+    let userInfo: [AnyHashable: Any] = ["screen": "journey"]
+    XCTAssertEqual(NotificationManager.resolveScreen(from: userInfo), "journey")
+  }
+
+  func testResolveScreenFromUserInfoNestedData() {
+    let userInfo: [AnyHashable: Any] = [
+      "data": [
+        "screen": "log"
+      ]
+    ]
+    XCTAssertEqual(NotificationManager.resolveScreen(from: userInfo), "log")
+  }
+
+  @MainActor
+  func testProcessNotificationInteractionDefaultTapPostsDeepLink() async {
+    let manager = NotificationManager()
+
+    let expectedScreen = "settings"
+    let deepLinkExpectation = expectation(description: "notification deep link posted")
+    var receivedScreen: String?
+    let observer = NotificationCenter.default.addObserver(
+      forName: .notificationDeepLink,
+      object: nil,
+      queue: .main
+    ) { notification in
+      receivedScreen = notification.userInfo?["screen"] as? String
+      deepLinkExpectation.fulfill()
+    }
+    defer { NotificationCenter.default.removeObserver(observer) }
+
+    await manager.processNotificationInteraction(
+      actionIdentifier: UNNotificationDefaultActionIdentifier,
+      category: NotificationCategory.coachMessage.rawValue,
+      screen: expectedScreen
+    )
+
+    await fulfillment(of: [deepLinkExpectation], timeout: 1.0)
+    XCTAssertEqual(receivedScreen, expectedScreen)
+  }
+
+  @MainActor
+  func testProcessNotificationInteractionActionRoutesToLog() async {
+    let manager = NotificationManager()
+
+    let deepLinkExpectation = expectation(description: "log route posted")
+    var receivedScreen: String?
+    let observer = NotificationCenter.default.addObserver(
+      forName: .notificationDeepLink,
+      object: nil,
+      queue: .main
+    ) { notification in
+      receivedScreen = notification.userInfo?["screen"] as? String
+      deepLinkExpectation.fulfill()
+    }
+    defer { NotificationCenter.default.removeObserver(observer) }
+
+    await manager.processNotificationInteraction(
+      actionIdentifier: NotificationAction.logMeal.rawValue,
+      category: NotificationCategory.mealReminder.rawValue,
+      screen: nil
+    )
+
+    await fulfillment(of: [deepLinkExpectation], timeout: 1.0)
+    XCTAssertEqual(receivedScreen, "log")
   }
 }

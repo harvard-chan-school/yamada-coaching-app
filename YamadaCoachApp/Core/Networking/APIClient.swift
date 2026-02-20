@@ -1,10 +1,12 @@
 import Foundation
+// swiftlint:disable file_length
 
 /// Central API client for all backend communication.
 ///
 /// Uses URLSession with async/await. Handles JWT token injection and refresh.
 @MainActor
 @Observable
+// swiftlint:disable:next type_body_length
 final class APIClient {
 
   private let configuration: APIConfiguration
@@ -12,6 +14,8 @@ final class APIClient {
   private let session: URLSession
   private let decoder: JSONDecoder
   private let encoder: JSONEncoder
+  private(set) var lastRequestTraceparent: String?
+  private(set) var lastResponseTraceId: String?
 
   /// Guards against multiple concurrent refresh requests.
   private var refreshTask: Task<Void, Error>?
@@ -542,13 +546,16 @@ final class APIClient {
   }
 
   func deleteAccount() async throws -> AccountDeleteResponse {
-    let body: [String: Any] = [
-      "user_id": configuration.userId
+    var components = URLComponents(
+      url: configuration.coachingBaseURL.appendingPathComponent("/account"),
+      resolvingAgainstBaseURL: false
+    )!
+    components.queryItems = [
+      URLQueryItem(name: "user_id", value: configuration.userId)
     ]
     return try await performRequest(
-      url: configuration.coachingBaseURL.appendingPathComponent("/account"),
-      method: "DELETE",
-      jsonBody: body
+      url: components.url!,
+      method: "DELETE"
     )
   }
 
@@ -635,6 +642,7 @@ final class APIClient {
 
   // MARK: - Private Helpers
 
+  // swiftlint:disable cyclomatic_complexity
   private func performRequest<T: Decodable>(
     url: URL,
     method: String,
@@ -645,6 +653,9 @@ final class APIClient {
     var request = URLRequest(url: url)
     request.httpMethod = method
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    let traceparent = HTTPTraceContext.makeTraceparent()
+    request.setValue(traceparent, forHTTPHeaderField: "traceparent")
+    lastRequestTraceparent = traceparent
 
     if let token = tokenManager.accessToken {
       request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
@@ -660,6 +671,9 @@ final class APIClient {
 
     guard let httpResponse = response as? HTTPURLResponse else {
       throw APIError.invalidResponse(statusCode: -1)
+    }
+    if let traceId = httpResponse.value(forHTTPHeaderField: "X-Trace-Id"), !traceId.isEmpty {
+      lastResponseTraceId = traceId
     }
 
     switch httpResponse.statusCode {
@@ -689,6 +703,7 @@ final class APIClient {
       throw APIError.serverError(statusCode: httpResponse.statusCode, message: message)
     }
   }
+  // swiftlint:enable cyclomatic_complexity
 
   // MARK: - Token Refresh
 

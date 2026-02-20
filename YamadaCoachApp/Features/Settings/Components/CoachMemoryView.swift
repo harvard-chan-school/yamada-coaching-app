@@ -12,30 +12,45 @@ struct CoachMemoryView: View {
       if viewModel.isLoading && viewModel.memory == nil {
         ProgressView("Loading memories...")
           .frame(maxWidth: .infinity, maxHeight: .infinity)
-      } else if !viewModel.items.isEmpty {
+      } else if !viewModel.recentContextItems.isEmpty || !viewModel.longTermItems.isEmpty {
         List {
-          ForEach(viewModel.items) { item in
-            CoachMemoryItemRow(
-              item: item,
-              isDeleting: viewModel.isDeletingId == item.memoryId
+          if !viewModel.recentContextItems.isEmpty {
+            Section {
+              ForEach(viewModel.recentContextItems) { item in
+                memoryRow(for: item)
+              }
+            } header: {
+              Text("Recent Context")
+            } footer: {
+              Text(
+                "Short-term context from the last 1-3 weeks. "
+                  + "This section updates as situations change.")
+            }
+          }
+
+          if !viewModel.longTermItems.isEmpty {
+            Section {
+              ForEach(viewModel.longTermItems) { item in
+                memoryRow(for: item)
+              }
+            } header: {
+              Text("What I Know About You")
+            } footer: {
+              Text(
+                "Long-term preferences, goals, and stable patterns "
+                  + "used for personalization.")
+            }
+          }
+
+          Section {
+            Text(
+              "Current conversation context is used in-session only "
+                + "and is not shown here."
             )
-            .swipeActions(edge: .trailing) {
-              Button(role: .destructive) {
-                if let memoryId = item.memoryId {
-                  Task { await viewModel.deleteItem(memoryId: memoryId, appState: appState) }
-                }
-              } label: {
-                Label("Delete", systemImage: "trash")
-              }
-            }
-            .swipeActions(edge: .leading) {
-              Button {
-                viewModel.startEditing(item)
-              } label: {
-                Label("Edit", systemImage: "pencil")
-              }
-              .tint(.blue)
-            }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+          } header: {
+            Text("Session Memory")
           }
         }
         .listStyle(.insetGrouped)
@@ -107,6 +122,31 @@ struct CoachMemoryView: View {
       }
     } message: {
       Text("Update what your coach remembers.")
+    }
+  }
+
+  @ViewBuilder
+  private func memoryRow(for item: CoachMemoryItem) -> some View {
+    CoachMemoryItemRow(
+      item: item,
+      isDeleting: viewModel.isDeletingId == item.memoryId
+    )
+    .swipeActions(edge: .trailing) {
+      Button(role: .destructive) {
+        if let memoryId = item.memoryId {
+          Task { await viewModel.deleteItem(memoryId: memoryId, appState: appState) }
+        }
+      } label: {
+        Label("Delete", systemImage: "trash")
+      }
+    }
+    .swipeActions(edge: .leading) {
+      Button {
+        viewModel.startEditing(item)
+      } label: {
+        Label("Edit", systemImage: "pencil")
+      }
+      .tint(.blue)
     }
   }
 }

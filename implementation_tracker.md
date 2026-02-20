@@ -74,12 +74,12 @@
 | テスト | 44 | 0 | 0 | 0 | 44 |
 | イベント接続 | 40 | 0 | 0 | 4 | 44 |
 
-> **Phase 7 進行中 (2026-02-19)**:
-> Phase 6 (T57-T93) で表面的準拠達成。5エージェント並列レビューで116件の深部ギャップ発見。
-> Phase 7 (T94-T161) で行動科学ベースの差別化UXを完全実現する。
+> **Phase 7 完了 (2026-02-19)**:
+> Phase 6 (T57-T93) の表面的準拠に加えて、Phase 7 (T94-T161) の深部UXギャップを解消済み。
+> `T156` も SpeechAnalyzer readiness 実装により完了。
 
 **表面的実装: 100%** — 全44機能の基本View/ViewModel/API接続は完了。
-**行動科学UX深化: 0%** — Phase 7 (68タスク) で Compassionate Streak / Evidence 3-Layer / Trust Calibration / Recovery Flow を実装。
+**行動科学UX深化: 100%** — Phase 7 (T94-T161) を完了し、Compassionate Streak / Evidence 3-Layer / Trust Calibration / Recovery Flow を実装済み。
 
 ---
 
@@ -364,7 +364,7 @@ python -m apps.freeform_usda_meal_analysis_api.main
 
 ---
 
-## Phase 7: SSOT v3.0 行動科学UX深化 (T94-T161) — 進行中
+## Phase 7: SSOT v3.0 行動科学UX深化 (T94-T161) — 完了
 
 > Phase 6 完了後、5エージェント並列徹底レビューで116件の深部ギャップを発見。
 > 68タスクに整理し、行動科学ベースの差別化UXを完全実現する。
@@ -565,3 +565,410 @@ python -m apps.freeform_usda_meal_analysis_api.main
 - 実装は Phase A 完了後に Phase B を連続実行。
 - いずれも small-reviewable PR 単位で進める（1 PR = 1 intent）。
 - 本セクションは方針のみ（コード実装は未着手）。
+
+## 2026-02-19 Stage 1 (Phase A) 実装完了
+
+### Scope
+- 対象: `T172-T178`（deterministic coverage foundation）。
+
+### Delivered
+- `T172`: `md_files/coverage_matrix_v3_0.md` 新規追加（SSOT↔Test↔Transition traceability）。
+- `T173`: OpenAPI contract tests を schema-level まで拡張（request/response/parameter型検証）。
+- `T174`: stateful fuzz v3（critical transition coverage >=95% gate, bootstrap, weighted rules）。
+- `T175`: iOS fault profile tests（timeout/5xx/slow/retry-storm）+ fullstack verify統合。
+- `T176`: DB migration compatibility test（forward/backward + seed data）追加。
+- `T177`: fast/deep/nightly shard化 + fixed seed policy導入（app/backend workflows）。
+- `T178`: artifact標準化（backend log / junit / xcresult / seed / repro command）。
+
+### Verification
+- app: `xcodebuild test -only-testing:YamadaCoachAppTests` → `320 passed, 2 skipped`。
+- app: `xcodebuild test -only-testing:YamadaCoachAppSnapshotTests` → `39 passed`。
+- app: `./scripts/build.sh test` → 成功。
+- backend: `./.venv/bin/python -m pytest -q tests/test_frontend_openapi_contract.py tests/test_migration_compatibility.py tests/stateful_fuzz/test_api_stateful_fuzz.py` → `6 passed, 1 skipped`。
+- backend: `STATEFUL_FUZZ_ENABLED=1 ... ./scripts/run_stateful_fuzz.sh` → `1 passed`。
+- backend: `./.venv/bin/python -m pytest -q` → `674 passed, 3 skipped`。
+- app: `make format` / `make lint` pass。
+- backend: `./.venv/bin/ruff format` / `./.venv/bin/ruff check` pass（変更Pythonファイル）。
+
+### Residual note
+- Snapshot baseline差分（31件）は、固定日時注入 + baseline更新で解消済み。
+
+## 2026-02-19 Stage 1 (Phase A) 安定化フォロー
+
+### Root fixes
+- backendの formatter残課題（6 files）を是正し、`ruff format --check .` を全体通過。
+- fullstack後に通常テストで live integration が誤有効化されるリークを修正:
+  - `scripts/fullstack-verify.sh`: live config path を run-local化、simulator defaults cleanup を booted iPhone 全体へ拡張
+  - `APILiveIntegrationTests`: `YAMADA_LIVE_TEST_CONFIG_PATH` が明示された場合のみ file config を読むよう変更し、`UserDefaults` fallback を除去
+
+### Docs sync
+- backend に `md_files/coverage_matrix_v3_0.md` を追加（T172成果物同期）。
+- backend spec `md_files/backend_pipeline_specs/backend_pipeline_spec_v3_0.md` に Stage A implementation snapshot（§41）を追記。
+
+### Re-validation
+- app: `FULLSTACK_STATEFUL_SEED=20260219-stageA FULLSTACK_KEEP_TMP=1 make fullstack-verify-deep` 成功
+  - backend contract `24 passed`
+  - backend stateful fuzz `1 passed`
+  - iOS fault profiles `4 passed`
+  - iOS live integration `2 passed x 3 iterations`
+- app: `make format` / `make lint` / `./scripts/build.sh test` 成功
+- backend: `./.venv/bin/ruff format --check .` / `./.venv/bin/ruff check .` / `./.venv/bin/python -m pytest -q` 成功（`674 passed, 3 skipped`）
+
+## 2026-02-19 Stage 2 (Phase B) T179 実装完了
+
+### Scope
+- 対象: `T179`（APNs/Live Activity device-only E2E）。
+
+### Delivered
+- app:
+  - `scripts/fullstack-verify-device.sh` 追加（backend起動、device-only tests、outbox delivery検証、artifact収集）。
+  - `Makefile` へ `fullstack-verify-device` ターゲット追加。
+  - `.github/workflows/fullstack_verify_device.yml` 追加（manual self-hosted実行）。
+  - `APNsLiveActivityDeviceE2ETests` 追加（permission→delivery→tap signal→route）。
+  - `NotificationManager` を routing一元処理へ整理（`screen` root/nested data 両対応）。
+- backend:
+  - APNs alert payload に route hints（category + screen）を追加。
+  - `tests/test_push_payload_routing.py` を追加。
+
+### Verification
+- app: `xcodegen generate` → 成功。
+- app: `make format` / `make lint` / `./scripts/build.sh test` → 成功。
+- backend: `./.venv/bin/ruff check .` → 成功。
+- backend: `./.venv/bin/python -m pytest -q` → `677 passed, 3 skipped`。
+
+### Notes
+- `T180-T185` は未着手（この時点）。Stage B の次タスクは permission matrix (`T180`)。
+
+## 2026-02-19 Stage 2 (Phase B) T180 実装完了
+
+### Scope
+- 対象: `T180`（Notification permission matrix tests: denied/provisional/authorized）。
+
+### Delivered
+- app:
+  - `NotificationManager` に `mapAuthorizationStatus` を追加し、permission status 分岐を明示化。
+  - `requestAuthorization()` を status-based logging へ変更（`provisional` を保持）。
+  - `YamadaCoachApp/Core/Events/EventLogger+NotificationPermission.swift` を追加し、permission event payload 生成を分離。
+  - `Tests/YamadaCoachAppTests/PushNotificationTests.swift` に matrix テストを追加。
+- backend:
+  - `services/signals_aggregate.py` に `notification_permission_grant_kind_counts` を追加（authorized/provisional）。
+  - `tests/test_notification_permission_matrix.py` を追加し、`denied -> provisional -> authorized` の統合遷移を検証。
+
+### Verification
+- app: `xcodegen generate` / `make format` / `make lint` / `./scripts/build.sh test` → 成功。
+- backend: `./.venv/bin/ruff format --check .` / `./.venv/bin/ruff check .` → 成功。
+- backend: `./.venv/bin/python -m pytest -q` → `678 passed, 3 skipped`。
+
+### Notes
+- `T181-T185` は未着手。Stage B の次タスクは lifecycle scenario suite (`T181`)。
+
+## 2026-02-19 Stage 2 (Phase B) T181-T185 実装完了
+
+### Scope
+- 対象: `T181-T185`（lifecycle scenario / provider chaos / soak nightly / adversarial security / release gates）。
+
+### Delivered
+- `T181` app lifecycle suite:
+  - app `YamadaCoachApp/Core/Utilities/AppLifecycleTracker.swift` を追加。
+  - app `YamadaCoachApp/Core/Events/EventLogger+Lifecycle.swift` を追加。
+  - app `YamadaCoachApp/App/AppState.swift` と `YamadaCoachApp/App/YamadaCoachApp.swift` に lifecycle event wiring を追加。
+  - app `Tests/YamadaCoachAppTests/AppLifecycleTrackerTests.swift` / `EventLoggerConvenienceTests.swift` を更新。
+- `T182` provider chaos:
+  - backend `tests/test_llm.py` に rate-limit/outage/partial-timeout の fallback chain 検証を追加。
+- `T183` soak + nightly:
+  - backend `scripts/run_soak_concurrency.py` を追加。
+  - backend `tests/stateful_fuzz/test_api_stateful_fuzz.py` + `scripts/run_stateful_fuzz.sh` に coverage report export を追加。
+  - backend `.github/workflows/ci.yml` に `release-gates` と `nightly-soak-concurrency` を追加。
+- `T184` security adversarial:
+  - backend `tests/test_security_adversarial.py` を追加（BOLA/IDOR/token replay/schema abuse）。
+  - backend `api/routes/events.py` に batch item object validation を追加。
+- `T185` release gate policy:
+  - backend `scripts/check_release_gates.py` を追加。
+  - backend `tests/test_release_gates.py` を追加。
+
+### Verification
+- app: `xcodegen generate` / `make format` / `make lint` / `./scripts/build.sh test` → 成功。
+- backend: `./.venv/bin/ruff format --check .` / `./.venv/bin/ruff check .` → 成功。
+- backend: `./.venv/bin/python -m pytest -q` → `688 passed, 3 skipped`。
+
+### Notes
+- Stage B (`T179-T185`) の実装は完了。次は運用フェーズとして、nightly soak artifact と release-gate report の継続監視に移行。
+
+## 2026-02-19 Stage 3 (Phase C) T186-T192 実装完了
+
+### Scope
+- 対象: `T186-T192`（contract diff gate / generated-client導線 / model DSL / pairwise matrix / security ledger / merge-queue checks / trace context）。
+
+### Delivered
+- `T186` OpenAPI breaking-change gate:
+  - backend `scripts/openapi_contract.py` に contract snapshot + compatibility checker を追加。
+  - backend `scripts/export_openapi_contract_baseline.py` / `scripts/check_openapi_breaking.py` を追加。
+  - backend baseline `schemas/openapi_contract_baseline.json` を追加。
+  - backend test `tests/test_openapi_breaking.py` を追加。
+- `T187` generated-client migration path (app):
+  - app `scripts/sync_openapi_contract.sh` / `scripts/generate_api_operation_catalog.py` を追加。
+  - app `md_files/contracts/openapi_contract_baseline.json` を追加し backend baseline を同期。
+  - app `YamadaCoachApp/Core/Networking/Generated/APIOperationCatalog.generated.swift` を生成。
+  - app `YamadaCoachApp/Core/Networking/BackendAPIContractClient.swift` を追加（contract-first abstraction）。
+- `T188` model DSL:
+  - backend `tests/stateful_fuzz/stateful_transition_model_v1.json` を追加。
+  - backend `tests/stateful_fuzz/test_api_stateful_fuzz.py` を更新し、critical transitionsをモデルファイルからロード。
+- `T189` pairwise matrix automation:
+  - backend `scripts/generate_pairwise_matrix.py` を追加。
+  - backend `tests/matrix/frontend_state_dimensions.json` / `tests/matrix/frontend_state_matrix.json` を追加。
+  - backend `tests/test_pairwise_matrix.py` を追加（coverage 1.0 と drift検証）。
+- `T190` security ledger governance:
+  - backend `md_files/security/api_security_coverage_owasp_2023.json` / `.md` を追加。
+  - backend `scripts/check_security_coverage_ledger.py` と `tests/test_security_coverage_ledger.py` を追加。
+- `T191` merge queue required checks:
+  - backend `.github/workflows/ci.yml` に `merge_group` trigger + gate stepsを追加。
+  - app `.github/workflows/fullstack_verify_deep.yml` に `merge_group` trigger + contract sync drift checkを追加。
+  - app/backend 両repoへ `.github/required-checks.md` を追加。
+- `T192` trace context integration:
+  - backend `core/http_trace.py` + `app/main.py` middlewareで `traceparent`/`X-Trace-Id` を統合。
+  - backend `api/routes/events.py` / `services/events.py` に trace_id伝播を追加。
+  - backend `scripts/run_soak_concurrency.py` を trace-aware化（trace headers送信 + samples収集）。
+  - app `YamadaCoachApp/Core/Networking/HTTPTraceContext.swift` を追加し `APIClient` で `traceparent` を送信。
+  - app `Tests/YamadaCoachAppTests/APIIntegrationTests.swift` に trace header検証を追加。
+
+### Verification
+- app: `xcodegen generate` / `make format` / `make lint` / `./scripts/build.sh test` → 成功（終了コード 0）。
+- backend: `./.venv/bin/ruff format --check .` / `./.venv/bin/ruff check .` → 成功。
+- backend: `./.venv/bin/python -m pytest -q` → `700 passed, 3 skipped`。
+- backend stage-C gates:
+  - `./.venv/bin/python scripts/check_openapi_breaking.py` → breaking changes `0`
+  - `./.venv/bin/python scripts/generate_pairwise_matrix.py --dimensions tests/matrix/frontend_state_dimensions.json --out /tmp/frontend_state_matrix.generated.json --check-committed tests/matrix/frontend_state_matrix.json` → ratio `1.0`
+  - `./.venv/bin/python scripts/check_security_coverage_ledger.py` → `passed: true`
+
+### Notes
+- Stage Cで、manual UI確認依存を減らす contract/model/matrix/security/trace の自動ゲートを導入。
+- 運用上は branch protection で `.github/required-checks.md` 記載ジョブを required checks に設定する。
+- 2026-02-19: `scripts/configure_required_checks.sh` + `scripts/configure_merge_queue_ruleset.sh`（app/backend）と app 側 `make configure-required-checks` を追加し、branch protection + merge queue ruleset 自動設定を実装。
+- 実行結果:
+  - app/backend を `PUBLIC` へ変更後、`make configure-required-checks` が成功。
+  - app main required checks: `fullstack-verify-fast`, `fullstack-verify-deep`
+  - backend main required checks: `fast`, `deep-stateful-fuzz`, `release-gates`
+- backend workflow `deep-stateful-fuzz` は `merge_group` でも実行するよう更新し、merge queue 有効化後に PR と同一ゲートが成立する状態に整備。
+- repo owner を `harvard-chan-school` へ移管後、`main-merge-queue-required-checks` ruleset を app/backend へ適用済み（`REQUIRED_STATUS_CHECKS` + `PULL_REQUEST` + `MERGE_QUEUE`）。
+
+## 2026-02-20 Phase C stabilization follow-up（運用ゲート実効化）
+
+### Scope
+- Stage B/C 実装後の残課題（live skip偽陽性、snapshot drift、required checks 実適用）を収束。
+
+### Delivered
+- `APILiveIntegrationTests` の設定解決順を強化し、simulator defaults 由来の live config を確実に解釈。
+- `scripts/fullstack-verify.sh` を更新:
+  - simulator defaults 注入先を app/tests domain 両方に拡張。
+  - `SIMCTL_CHILD_*` を追加して xctest subprocess へ live config を伝播。
+- snapshot mismatch 3件（`testFocusCardRecovery`, `testHomeDefault`, `testHomeEvening`）を baseline 更新で解消。
+- `make configure-required-checks` を再実行し、app/backend の branch protection + merge queue ruleset 反映を確認。
+
+### Verification
+- app: `./scripts/build.sh test` -> success（unit + snapshot + UI tests）
+- app: `./scripts/fullstack-verify.sh` -> success（contract + fault profiles + live integration + UI smoke）
+- backend: `./.venv/bin/pytest -q` -> `702 passed, 3 skipped`
+- app lint/format（変更ファイル対象）と backend ruff check（変更ファイル対象）を通過。
+
+### Outcome
+- required-checks による PR/MQ 同一ゲート運用を継続可能な状態へ固定。
+- live lane の skip/zero-pass を偽陽性として確実に fail させる運用基盤を維持。
+
+## 2026-02-20 Verification Architecture Documentation Split（設計文書分離）
+
+### Decision
+- Simulator自動網羅レビュー基盤の詳細設計を新規文書へ分離。
+- 既存 `implementation_tracker.md` は進捗要約に限定。
+
+### Design document
+- `md_files/plans/simulator_agentic_verification_architecture_v1_2026-02-20.md`
+
+### Tracking policy
+- Phase 1-3 の進捗は本ファイルに追記。
+- アーキテクチャ詳細変更は新規設計書を更新し、本ファイルでは差分要約のみ記録。
+
+## 2026-02-20 Phase 1-3 実装スナップショット（Simulator Agentic Verification）
+
+### Phase 1
+- UI pairwise matrix 基盤を追加:
+  - `scripts/generate_ui_pairwise_matrix.py`
+  - `Tests/matrix/ui_state_dimensions.json`
+  - `Tests/matrix/ui_state_matrix.json`
+- XCUITest matrix runner を追加:
+  - `scripts/ui-matrix-verify.sh`
+  - `Tests/YamadaCoachAppUITests/YamadaCoachAppUITests.swift`（scenario env駆動）
+- fullstack統合:
+  - `scripts/fullstack-verify.sh` に matrix drift check + matrix lane 追加
+  - `Makefile` に matrix refresh/verify ターゲット追加
+- Snapshot運用手順:
+  - `md_files/runbooks/snapshot_baseline_runbook_v1_2026-02-20.md`
+
+### Phase 2
+- Agentic探索 runner:
+  - `scripts/agentic-ui-explore.sh`
+  - `Tests/matrix/agentic_ui_scenarios_v1.json`
+- Anomaly標準化:
+  - `md_files/schemas/agentic_anomaly_report.schema.json`
+  - `scripts/validate_agentic_anomaly_report.py`
+- seed/replay:
+  - replay env/script と selected scenarios を artifacts 化
+
+### Phase 3
+- Auto-triage/repair scaffold:
+  - `scripts/agentic-repair-loop.sh`
+  - failing run -> minimal repro stub -> repro script -> PR draft まで自動生成
+  - `REPAIR_FIX_COMMAND` 指定時は failing test rerun + regression command まで連結
+
+### CI
+- `.github/workflows/fullstack_verify_deep.yml`
+  - nightly lane: `FULLSTACK_UI_MATRIX=1`, `FULLSTACK_UI_MATRIX_MAX_CASES=12`
+  - new non-blocking `agentic-exploration` job + repair loop + artifact upload
+
+## 2026-02-20 PDCA coverage root fix（signal refs / voice metrics）
+
+### Scope
+- 対象: backend PDCA品質ゲートの残課題2件
+  - `required metrics missing`（voice系3指標）
+  - `missing_signal_refs`
+
+### Delivered
+- `scripts/score_voice.py` を追加し、required voice metrics を算出。
+- `scripts/run_pdca_pipeline.py` に `scores_voice` step を追加。
+- `scripts/generate_ui_scenarios.py` / `scripts/simulate_user_timeline.py` で orchestrate preview payload の
+  `date_local` / `timestamp_local` / `signals` を自動補完。
+- `tests/test_score_voice.py` を追加。
+
+### Verification
+- PDCA report: `required metrics missing: 0`, `missing_signal_refs: 0`
+- backend: `./.venv/bin/python -m pytest -q` -> `704 passed, 3 skipped`
+- app: `make fullstack-verify-fast` -> success
+
+## 2026-02-20 Home stale/update indicator root fix（backend cache status integration）
+
+### Scope
+- `/state/home state_meta.cache` と Home表示判定の乖離を解消し、更新失敗/再生成中の状態を UI 上で明示する。
+
+### Delivered
+- `HomeState.CacheInfo` を拡張:
+  - `cachedAt`, `refreshReason`, `refreshMode`, `retryAfterMs`
+- `HomeViewModel` を改修:
+  - ローカル stale + backend cache status の統合判定へ変更
+  - `refresh_failed` と `onboarding_incomplete` を区別
+  - `generating/stale_revalidate` 時の follow-up refresh（最大3回）を追加
+- `HomeView` の stale banner 表示ロジックを ViewModel判定へ統一
+- `HomeViewModelTests` に server cache status ケースを追加
+
+### Verification
+- `xcodebuild ... -only-testing:YamadaCoachAppTests/HomeViewModelTests` -> pass（22 tests）
+- `make fullstack-verify-fast` -> success
+
+## 2026-02-20 Fullstack live-test hang root fix（simctl defaults timeout hardening）
+
+### Scope
+- fullstack 検証の live integration で発生していた `simctl defaults write` ハングを根本対処し、CI/ローカル検証の停止リスクを除去。
+
+### Delivered
+- `scripts/fullstack-verify.sh`
+  - `run_command_with_timeout`
+  - `simctl_defaults_write`
+  - `simctl_defaults_delete`
+  を追加し、simctl defaults 操作をタイムアウト管理。
+- defaults priming 失敗時は warning のみで継続し、`SIMCTL_CHILD_*` + `LIVE_TEST_CONFIG_PATH` の fallback を利用。
+
+### Verification
+- `bash -n scripts/fullstack-verify.sh` -> pass
+- `make fullstack-verify-fast` -> success
+  - contract 34 pass / fault 4 pass / live 2 pass / ui smoke 4 pass
+
+## 2026-02-20 Toolchain root fix（ShellCheck missing -> bootstrap + lint integration）
+
+### Delivered
+- ShellCheck を環境導入（Homebrew）。
+- `bootstrap-tools` を ShellCheck 対応へ拡張。
+- `lint.sh` に shell lint（`shellcheck -S warning`）を統合。
+- `ralph.sh` の ShellCheck warning（unused vars）を解消。
+
+### Verification
+- `./scripts/bootstrap-tools.sh` pass
+- `shellcheck -S warning` (scripts) pass
+- `bash -n` (updated scripts) pass
+
+## 2026-02-20 Device online E2E root optimization（commit-bound gate + reproducibility）
+
+### Scope
+- 実機オンラインE2Eの required gate を PR/MQ 対象コミットに直接連動させ、セッション間で同じ条件を再現できる状態へ最適化。
+
+### Delivered
+- app workflow:
+  - `.github/workflows/fullstack_verify_device.yml` を `workflow_call` 対応し reusable workflow 化（`schedule` / `workflow_dispatch` は維持）。
+  - `.github/workflows/fullstack_verify_deep.yml` の `device-readiness` を freshness check から reusable device lane 呼び出しへ変更。
+  - `.github/required-checks.md` を更新し、`device-readiness` が commit-bound 実行であることを明記。
+- app script:
+  - `scripts/fullstack-verify-device.sh` に `DEVICE_TARGET_UDID` を追加。
+  - 複数実機接続時は明示指定必須化（未指定は fail-fast）。
+  - artifact 出力を拡張（`device-inventory.json`, `repro-command.sh`, enriched `device-e2e-metadata.env`）。
+- docs/runbook:
+  - `md_files/runbooks/device_online_e2e_runbook_v1_2026-02-20.md` を追加。
+  - `md_files/plans/simulator_agentic_verification_architecture_v1_2026-02-20.md` に反映。
+  - `md_files/reviews/progress_dashboard.md` の旧進捗矛盾（12% 等）を運用フェーズ表記へ更新。
+
+### Verification
+- `bash -n scripts/fullstack-verify-device.sh` -> pass
+- `shellcheck scripts/fullstack-verify-device.sh` -> errorなし（SC2030/SC2031 infoのみ）
+- `gh api` で branch protection / ruleset を再確認:
+  - app required checks: `fullstack-verify-fast`, `fullstack-verify-deep`, `device-readiness`
+  - backend required checks: `fast`, `deep-stateful-fuzz`, `release-gates`
+  - app/backend とも `main-merge-queue-required-checks` active
+
+## 2026-02-20 Phase 1 SSOT gap closure（Chat continuity / Coach Memory 3-stage）
+
+### Scope
+- Phase 1 SSOT の残ギャップを実装修正:
+  - `§15.1` continuity signal
+  - `§19` Coach Memory 3-stage UI
+  - fullstack script parse stability
+
+### Delivered
+- Chat continuity signal:
+  - `YamadaCoachApp/Features/Chat/ChatViewModel.swift`（`continuitySignal`, `buildContinuitySignal`）
+  - `YamadaCoachApp/Features/Chat/ChatView.swift`（banner 表示）
+  - `YamadaCoachApp/Features/Chat/Components/ChatViewComponents.swift`（`ContinuitySignalView`）
+  - `Tests/YamadaCoachAppTests/ChatViewModelTests.swift`（3ケース追加）
+- Coach Memory 3-stage:
+  - `YamadaCoachApp/Core/Models/JourneyModels.swift`（`expiresAt` support）
+  - `YamadaCoachApp/Features/Settings/CoachMemoryViewModel.swift`（`recentContextItems` / `longTermItems`）
+  - `YamadaCoachApp/Features/Settings/Components/CoachMemoryView.swift`（Recent Context + Long-term sections）
+  - `Tests/YamadaCoachAppTests/SettingsViewModelTests.swift`（stage grouping 回帰）
+- Tooling hardening:
+  - `scripts/fullstack-verify.sh` destination 検出の shell parse 崩れを修正（shellcheck parse error 解消）
+
+### Verification
+- app: `./scripts/lint.sh` pass
+- app: `./scripts/build.sh test` pass（snapshot suite含む）
+- backend: `./.venv/bin/ruff check .` pass
+- backend: `./.venv/bin/ruff format --check .` pass
+- backend: `./.venv/bin/python -m pytest -q` -> `704 passed, 3 skipped`
+
+## 2026-02-20 Fullstack live/UI smoke stability closure
+
+### Scope
+- fullstack gate の false-red を収束:
+  - live read lane の meal-analysis 条件逸脱
+  - simulator xctrunner launch 不安定時の UI smoke 再現性低下
+
+### Delivered
+- `Tests/YamadaCoachAppTests/APIIntegrationTests.swift`
+  - `searchFood` を `includeMealAnalysis` 条件実行に変更（backend-only 実行時の 404 を除去）。
+- `Tests/YamadaCoachAppUITests/YamadaCoachAppUITests.swift`
+  - tab navigation を `app.activate()` + button existence wait 付きへ更新。
+- `scripts/fullstack-verify.sh`
+  - UI smoke で `xctrunner` launch failure の既知 transient signature を検知時のみ 1回リトライ。
+  - retry 前に simulator reboot を実施し、永続失敗は fail-fast 維持。
+
+### Verification
+- `./scripts/build.sh test --only-testing YamadaCoachAppUITests` pass
+- `make fullstack-verify-fast` pass
+  - contract: 34 pass
+  - fault profiles: 4 pass
+  - live integration: 2 pass
+  - UI smoke: 5 pass

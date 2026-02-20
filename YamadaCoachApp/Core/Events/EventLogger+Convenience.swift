@@ -1,5 +1,8 @@
 import Foundation
 
+// Aggregated event convenience APIs are intentionally colocated for discoverability.
+// swiftlint:disable file_length
+
 /// Convenience methods for logging common app events.
 ///
 /// Each method creates a properly-typed EventEnvelope and enqueues it.
@@ -114,6 +117,21 @@ extension EventLogger {
         userId: userId,
         eventType: "evidence_hint_tap",
         normalizedEvent: ["source_id": .string(sourceId)]
+      ))
+  }
+
+  /// Logs stale-while-revalidate failure on Home.
+  ///
+  /// Keeps operational visibility when cached data remains visible.
+  func logHomeRefreshFailed(error: String, usedCachedState: Bool, userId: String) {
+    log(
+      event: EventEnvelope(
+        userId: userId,
+        eventType: "home_refresh_failed",
+        normalizedEvent: [
+          "error": .string(error),
+          "used_cached_state": .bool(usedCachedState)
+        ]
       ))
   }
 
@@ -625,3 +643,5 @@ extension EventLogger {
       ))
   }
 }
+
+// swiftlint:enable file_length

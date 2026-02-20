@@ -8,10 +8,13 @@ struct RootView: View {
     Group {
       if appState.showOnboarding {
         OnboardingView()
+          .accessibilityIdentifier("screen.onboarding")
       } else if !appState.tokenManager.isAuthenticated {
         LoginView()
+          .accessibilityIdentifier("screen.login")
       } else {
         MainTabView()
+          .accessibilityIdentifier("screen.main_tabs")
       }
     }
   }
@@ -60,6 +63,7 @@ struct MainTabView: View {
       }
       .tag(AppTab.journey)
     }
+    .accessibilityIdentifier("tab.main")
     .sheet(isPresented: $state.showSettings) {
       SettingsView()
     }

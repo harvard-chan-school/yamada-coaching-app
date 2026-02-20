@@ -45,6 +45,13 @@ final class EventLoggerConvenienceTests: XCTestCase {
     appState.eventLogger.logEvidenceHintTap(sourceId: "SRC-001", userId: "test")
   }
 
+  func testLogHomeRefreshFailed() {
+    appState.eventLogger.logHomeRefreshFailed(
+      error: "offline", usedCachedState: true, userId: "test")
+    appState.eventLogger.logHomeRefreshFailed(
+      error: "timeout", usedCachedState: false, userId: "test")
+  }
+
   // MARK: - Chat Events
 
   func testLogMessageSent() {
@@ -174,6 +181,16 @@ final class EventLoggerConvenienceTests: XCTestCase {
       category: "meal_reminder", actionId: "log_meal", userId: "test")
     appState.eventLogger.logPushNotificationTapped(
       category: "habit_check_in", actionId: nil, userId: "test")
+  }
+
+  // MARK: - App Lifecycle Events (T181)
+
+  func testLogAppRestore() {
+    appState.eventLogger.logAppRestore(userId: "test")
+  }
+
+  func testLogAppTerminate() {
+    appState.eventLogger.logAppTerminate(userId: "test")
   }
 
   // MARK: - EventEnvelope Structure

@@ -89,5 +89,6 @@ struct LoginView: View {
 
       Spacer()
     }
+    .accessibilityIdentifier("screen.login")
   }
 }

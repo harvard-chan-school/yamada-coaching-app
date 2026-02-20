@@ -87,6 +87,7 @@ struct SettingsView: View {
         }
       }
       .navigationTitle("Settings")
+      .accessibilityIdentifier("screen.settings")
       .onAppear {
         appState.eventLogger.logScreenView("settings", userId: appState.apiConfiguration.userId)
       }

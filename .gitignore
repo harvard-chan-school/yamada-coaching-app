@@ -57,3 +57,5 @@ fastlane/test_output
 *.app
 *.framework
 *.xcframework
+.fullstack_tmp.*/
+.agentic_artifacts/

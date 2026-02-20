@@ -76,6 +76,54 @@ final class SettingsViewModelTests: XCTestCase {
     XCTAssertFalse(vm.categories.isEmpty)
   }
 
+  func testCoachMemoryStageGrouping() async {
+    let appState = AppState()
+    appState.isMockDataActive = true
+
+    let memoryViewModel = CoachMemoryViewModel()
+    await memoryViewModel.loadMemory(appState: appState)
+
+    XCTAssertEqual(memoryViewModel.recentContextItems.count, 1)
+    XCTAssertEqual(memoryViewModel.longTermItems.count, 4)
+    XCTAssertEqual(memoryViewModel.recentContextItems.first?.category, "episodic")
+  }
+
+  func testCoachMemoryStageGroupingUsesExpiryAsShortTerm() {
+    let memoryViewModel = CoachMemoryViewModel()
+    memoryViewModel.memory = CoachMemory(
+      userId: "test",
+      consent: nil,
+      items: CoachMemoryItems(
+        preferences: [
+          CoachMemoryItem(
+            memoryId: "P-1",
+            category: "preferences",
+            content: "Likes savory breakfasts",
+            learnedAt: "2026-02-18T10:00:00Z",
+            source: "chat"
+          )
+        ],
+        episodic: nil,
+        wins: nil,
+        frictions: nil,
+        notes: [
+          CoachMemoryItem(
+            memoryId: "N-1",
+            category: "notes",
+            content: "Traveling this week",
+            learnedAt: "2026-02-19T10:00:00Z",
+            expiresAt: "2026-02-26T10:00:00Z",
+            source: "chat"
+          )
+        ]
+      ),
+      proposals: nil
+    )
+
+    XCTAssertEqual(memoryViewModel.recentContextItems.compactMap(\.memoryId), ["N-1"])
+    XCTAssertEqual(memoryViewModel.longTermItems.compactMap(\.memoryId), ["P-1"])
+  }
+
   func testCoachMemoryMockItems() {
     let memory = MockDataProvider.coachMemory
     XCTAssertEqual(memory.allItems.count, 5)
@@ -126,6 +174,7 @@ final class SettingsViewModelTests: XCTestCase {
                       "category": "notes",
                       "content": "Vegetarian",
                       "learned_at": "2026-02-11T10:00:00Z",
+                      "expires_at": "2026-03-01T10:00:00Z",
                       "source": "onboarding"
                   }
               ]
@@ -141,6 +190,7 @@ final class SettingsViewModelTests: XCTestCase {
     XCTAssertEqual(memory.allItems.count, 2)
     XCTAssertEqual(memory.items?.preferences?.first?.category, "preferences")
     XCTAssertEqual(memory.items?.preferences?.first?.content, "Likes morning workouts")
+    XCTAssertEqual(memory.items?.notes?.first?.expiresAt, "2026-03-01T10:00:00Z")
     XCTAssertEqual(memory.userId, "test_user")
   }
 

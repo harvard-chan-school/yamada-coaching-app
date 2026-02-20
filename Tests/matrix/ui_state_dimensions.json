@@ -1,0 +1,29 @@
+{
+  "factors": {
+    "dynamic_type": [
+      "UICTContentSizeCategoryM",
+      "UICTContentSizeCategoryXXXL"
+    ],
+    "locale": [
+      "en_US",
+      "ja_JP"
+    ],
+    "mock_variant": [
+      "default",
+      "celebration",
+      "evening",
+      "onboarding"
+    ],
+    "screen": [
+      "home",
+      "log",
+      "coach",
+      "journey",
+      "onboarding"
+    ],
+    "timezone": [
+      "UTC",
+      "Asia/Tokyo"
+    ]
+  }
+}

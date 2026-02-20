@@ -1,5 +1,7 @@
 import SwiftUI
 
+// swiftlint:disable file_length
+
 /// Home screen — 3-layer structure per v3.0 SSOT.
 ///
 /// Layer 1: Greeting + Status Bar (always visible)
@@ -26,13 +28,31 @@ struct HomeView: View {
           HomeSkeletonView()
         } else if let state = viewModel.homeState {
           // Stale data indicator (§4.2)
-          if viewModel.isStaleData {
-            HStack(spacing: 4) {
-              ProgressView()
-                .scaleEffect(0.7)
-              Text("Updating...")
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
+          if viewModel.shouldShowCacheStatusIndicator {
+            if viewModel.shouldShowUpdatingIndicator {
+              HStack(spacing: 4) {
+                ProgressView()
+                  .scaleEffect(0.7)
+                Text("Updating...")
+              }
+              .font(.caption2)
+              .foregroundStyle(.tertiary)
+            } else if viewModel.shouldShowUpdateFailedIndicator {
+              HStack(spacing: 4) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                  .font(.caption2)
+                Text("Update failed. Showing saved data")
+              }
+              .font(.caption2)
+              .foregroundStyle(.orange)
+            } else if viewModel.shouldShowSavedDataIndicator {
+              HStack(spacing: 4) {
+                Image(systemName: "wifi.slash")
+                  .font(.caption2)
+                Text("Showing saved data")
+              }
+              .font(.caption2)
+              .foregroundStyle(.tertiary)
             }
           }
 
@@ -147,6 +167,7 @@ struct HomeView: View {
       .padding()
     }
     .navigationTitle("Home")
+    .accessibilityIdentifier("screen.home")
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
@@ -155,6 +176,8 @@ struct HomeView: View {
         } label: {
           Image(systemName: "gearshape")
         }
+        .accessibilityLabel("Open Settings")
+        .accessibilityIdentifier("button.open_settings")
       }
     }
     .refreshable {

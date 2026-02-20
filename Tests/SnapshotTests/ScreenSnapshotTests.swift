@@ -47,12 +47,4 @@ final class ScreenSnapshotTests: SnapshotTestCase {
     assertSnapshot(of: makeHostingController(view), as: .image)
   }
 
-  // MARK: - Helpers
-
-  private func makeHostingController<V: View>(_ view: V) -> UIHostingController<V> {
-    let controller = UIHostingController(rootView: view)
-    controller.view.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
-    controller.view.layoutIfNeeded()
-    return controller
-  }
 }

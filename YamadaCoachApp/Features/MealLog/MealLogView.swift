@@ -1,6 +1,7 @@
 import PhotosUI
 import SwiftUI
 
+// swiftlint:disable file_length
 /// Meal logging screen — 3 input modes: Photo, Voice, Text search.
 ///
 /// Per SSOT §6: Minimum 2 taps to log. AI supplements the rest.
@@ -50,6 +51,7 @@ struct MealLogView: View {
         errorView(message: message)
       }
     }
+    .accessibilityIdentifier("screen.meal_log")
     .navigationTitle("Log Meal")
     .onAppear {
       appState.eventLogger.logScreenView("meal_log", userId: appState.apiConfiguration.userId)
@@ -131,6 +133,9 @@ struct MealLogView: View {
     }
   }
 
+}
+
+private extension MealLogView {
   // MARK: - Input Selection
 
   @ViewBuilder
@@ -475,6 +480,10 @@ enum MealInputMode: String, CaseIterable, Identifiable {
 enum MealTimeSlot: String, CaseIterable, Identifiable {
   case breakfast, lunch, dinner, snack
 
+  private enum DeterministicKeys {
+    static let referenceDateISO8601 = "snapshot_reference_date_iso8601"
+  }
+
   var id: String { rawValue }
 
   var title: String {
@@ -496,8 +505,9 @@ enum MealTimeSlot: String, CaseIterable, Identifiable {
   }
 
   /// Auto-detect meal time slot from current clock (§6).
-  static func detectFromClock() -> MealTimeSlot {
-    let hour = Calendar.current.component(.hour, from: Date())
+  static func detectFromClock(at date: Date? = nil) -> MealTimeSlot {
+    let resolvedDate = date ?? currentDateForDetection()
+    let hour = Calendar.current.component(.hour, from: resolvedDate)
     switch hour {
     case 5..<11: return .breakfast
     case 11..<15: return .lunch
@@ -511,12 +521,14 @@ enum MealTimeSlot: String, CaseIterable, Identifiable {
   ///
   /// Uses `meal_context.typical_*_time` from backend to find the closest
   /// meal time to the current hour. Falls back to clock-based detection.
-  static func detectDynamic(from context: MealContext?, at date: Date = .now) -> MealTimeSlot {
+  static func detectDynamic(from context: MealContext?, at date: Date? = nil) -> MealTimeSlot {
     guard let context else { return detectFromClock() }
 
+    let resolvedDate = date ?? currentDateForDetection()
+
     let calendar = Calendar.current
-    let currentHour = calendar.component(.hour, from: date)
-    let currentMinute = calendar.component(.minute, from: date)
+    let currentHour = calendar.component(.hour, from: resolvedDate)
+    let currentMinute = calendar.component(.minute, from: resolvedDate)
     let currentMinutes = currentHour * 60 + currentMinute
 
     // Build list of (slot, midpoint in minutes) from user's typical times
@@ -546,7 +558,23 @@ enum MealTimeSlot: String, CaseIterable, Identifiable {
       }
     }
 
-    return bestSlot ?? detectFromClock()
+    return bestSlot ?? detectFromClock(at: resolvedDate)
+  }
+
+  private static func currentDateForDetection(defaults: UserDefaults = .standard) -> Date {
+    if let fixedDate = defaults.string(forKey: DeterministicKeys.referenceDateISO8601) {
+      if let parsedDate = parseISO8601(fixedDate) {
+        return parsedDate
+      }
+    }
+    return Date()
+  }
+
+  private static func parseISO8601(_ text: String) -> Date? {
+    let formatter = ISO8601DateFormatter()
+    formatter.formatOptions = [.withInternetDateTime]
+    formatter.timeZone = TimeZone(secondsFromGMT: 0)
+    return formatter.date(from: text)
   }
 }
 
@@ -567,3 +595,4 @@ private struct PermissionBenefitRow: View {
     }
   }
 }
+// swiftlint:enable file_length

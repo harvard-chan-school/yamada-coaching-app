@@ -1,5 +1,6 @@
 import Foundation
 
+// swiftlint:disable file_length type_body_length
 /// Provides realistic mock data for UI development and Claude Code verification.
 ///
 /// Activated via launch argument `--mock-data`. All screens display
@@ -188,7 +189,7 @@ import Foundation
           safety: SafetyInfo(level: "normal", disclaimer: nil)
         ),
         stateMeta: StateMeta(
-          generatedAt: ISO8601DateFormatter().string(from: Date()),
+          generatedAt: nowISO,
           cache: CacheInfo(status: "miss", ttlSeconds: 300),
           performance: PerformanceInfo(latencyMs: 45, llmLatencyMs: 0)
         )
@@ -348,7 +349,7 @@ import Foundation
         signals: nil,
         coachResponse: nil,
         stateMeta: StateMeta(
-          generatedAt: ISO8601DateFormatter().string(from: Date()),
+          generatedAt: nowISO,
           cache: CacheInfo(status: "miss", ttlSeconds: 300),
           performance: PerformanceInfo(latencyMs: 30, llmLatencyMs: 0)
         )
@@ -410,7 +411,7 @@ import Foundation
         signals: nil,
         coachResponse: nil,
         stateMeta: StateMeta(
-          generatedAt: ISO8601DateFormatter().string(from: Date()),
+          generatedAt: nowISO,
           cache: CacheInfo(status: "miss", ttlSeconds: 300),
           performance: PerformanceInfo(latencyMs: 35, llmLatencyMs: 0)
         )
@@ -766,25 +767,67 @@ import Foundation
 
     // MARK: - Helpers
 
+    private enum DeterministicKeys {
+      static let referenceDateISO8601 = "snapshot_reference_date_iso8601"
+    }
+
+    private static var nowISO: String {
+      formatISO8601(now)
+    }
+
+    private static var now: Date {
+      let defaults = UserDefaults.standard
+      if let fixedDate = defaults.string(forKey: DeterministicKeys.referenceDateISO8601) {
+        if let date = parseISO8601(fixedDate) {
+          return date
+        }
+      }
+      return Date()
+    }
+
+    private static var calendar: Calendar {
+      if UserDefaults.standard.string(forKey: DeterministicKeys.referenceDateISO8601) != nil {
+        var deterministicCalendar = Calendar(identifier: .gregorian)
+        deterministicCalendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
+        return deterministicCalendar
+      }
+      return Calendar.current
+    }
+
     private static var todayISO: String {
-      ISO8601DateFormatter().string(from: Date())
+      nowISO
     }
 
     private static func yesterday(hours: Int, minutes: Int) -> String {
-      let cal = Calendar.current
-      var comps = cal.dateComponents([.year, .month, .day], from: Date())
-      comps.day! -= 1
+      var comps = calendar.dateComponents([.year, .month, .day], from: now)
+      comps.day = (comps.day ?? 1) - 1
       comps.hour = hours
       comps.minute = minutes
-      return ISO8601DateFormatter().string(from: cal.date(from: comps)!)
+      guard let date = calendar.date(from: comps) else { return nowISO }
+      return formatISO8601(date)
     }
 
     private static func today(hours: Int, minutes: Int) -> String {
-      let cal = Calendar.current
-      var comps = cal.dateComponents([.year, .month, .day], from: Date())
+      var comps = calendar.dateComponents([.year, .month, .day], from: now)
       comps.hour = hours
       comps.minute = minutes
-      return ISO8601DateFormatter().string(from: cal.date(from: comps)!)
+      guard let date = calendar.date(from: comps) else { return nowISO }
+      return formatISO8601(date)
+    }
+
+    private static func parseISO8601(_ text: String) -> Date? {
+      let formatter = ISO8601DateFormatter()
+      formatter.formatOptions = [.withInternetDateTime]
+      formatter.timeZone = TimeZone(secondsFromGMT: 0)
+      return formatter.date(from: text)
+    }
+
+    private static func formatISO8601(_ date: Date) -> String {
+      let formatter = ISO8601DateFormatter()
+      formatter.formatOptions = [.withInternetDateTime]
+      formatter.timeZone = TimeZone(secondsFromGMT: 0)
+      return formatter.string(from: date)
     }
   }
 #endif
+// swiftlint:enable file_length type_body_length

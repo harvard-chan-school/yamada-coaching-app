@@ -1,16 +1,21 @@
-name: Fullstack Verify Deep
+name: Fullstack Verify
 
 on:
   pull_request:
+  merge_group:
   workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * *"
 
 jobs:
-  fullstack-verify-deep:
+  fullstack-verify-fast:
+    if: github.event_name != 'schedule'
     runs-on: macos-15
-    timeout-minutes: 75
+    timeout-minutes: 60
     env:
-      BACKEND_REPOSITORY: odasoya/yamada_coaching_backend
+      BACKEND_REPOSITORY: harvard-chan-school/yamada_coaching_backend
       XCODE_TEST_DESTINATION: platform=iOS Simulator,name=iPhone 16
+      FULLSTACK_SEED: ${{ github.run_id }}-fast
     steps:
       - name: Checkout app
         uses: actions/checkout@v4
@@ -32,11 +37,85 @@ jobs:
           .venv/bin/pip install -r requirements.txt
           .venv/bin/pip install -r requirements-test.txt
 
-      - name: Run fullstack verify deep
+      - name: Sync OpenAPI contract + generated catalog
+        run: |
+          cd "$GITHUB_WORKSPACE/yamada_coaching_app"
+          YAMADA_BACKEND_DIR="$GITHUB_WORKSPACE/yamada_coaching_backend" ./scripts/sync_openapi_contract.sh
+          git diff --exit-code md_files/contracts/openapi_contract_baseline.json YamadaCoachApp/Core/Networking/Generated/APIOperationCatalog.generated.swift
+
+      - name: Run fullstack verify fast shard
         run: |
           cd "$GITHUB_WORKSPACE/yamada_coaching_app"
           FULLSTACK_KEEP_TMP=1 \
-          FULLSTACK_STATEFUL_SEED="${{ github.run_id }}" \
+          FULLSTACK_ITERATIONS=1 \
+          FULLSTACK_STATEFUL=0 \
+          FULLSTACK_FAULT_PROFILES=1 \
+          FULLSTACK_STATEFUL_SEED="${{ env.FULLSTACK_SEED }}" \
+          YAMADA_BACKEND_DIR="$GITHUB_WORKSPACE/yamada_coaching_backend" \
+          ./scripts/fullstack-verify.sh
+
+      - name: Dump retained fullstack logs on failure
+        if: failure()
+        run: |
+          cd "$GITHUB_WORKSPACE/yamada_coaching_app"
+          for d in .fullstack_tmp.*; do
+            if [ -d "$d" ]; then
+              echo "=== $d/backend.log ==="
+              tail -n 200 "$d/backend.log" || true
+            fi
+          done
+
+      - name: Upload fullstack artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fullstack-fast-artifacts
+          retention-days: 14
+          if-no-files-found: ignore
+          path: |
+            ${{ github.workspace }}/yamada_coaching_app/.fullstack_tmp.*/artifacts/**
+
+  fullstack-verify-deep:
+    if: github.event_name != 'schedule'
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      BACKEND_REPOSITORY: harvard-chan-school/yamada_coaching_backend
+      XCODE_TEST_DESTINATION: platform=iOS Simulator,name=iPhone 16
+      FULLSTACK_SEED: ${{ github.run_id }}-deep
+    steps:
+      - name: Checkout app
+        uses: actions/checkout@v4
+        with:
+          path: yamada_coaching_app
+
+      - name: Checkout backend
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.BACKEND_REPOSITORY }}
+          path: yamada_coaching_backend
+          token: ${{ secrets.CROSS_REPO_TOKEN || github.token }}
+
+      - name: Set up backend python dependencies
+        run: |
+          cd "$GITHUB_WORKSPACE/yamada_coaching_backend"
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/pip install -r requirements.txt
+          .venv/bin/pip install -r requirements-test.txt
+
+      - name: Sync OpenAPI contract + generated catalog
+        run: |
+          cd "$GITHUB_WORKSPACE/yamada_coaching_app"
+          YAMADA_BACKEND_DIR="$GITHUB_WORKSPACE/yamada_coaching_backend" ./scripts/sync_openapi_contract.sh
+          git diff --exit-code md_files/contracts/openapi_contract_baseline.json YamadaCoachApp/Core/Networking/Generated/APIOperationCatalog.generated.swift
+
+      - name: Run fullstack verify deep shard
+        run: |
+          cd "$GITHUB_WORKSPACE/yamada_coaching_app"
+          FULLSTACK_KEEP_TMP=1 \
+          FULLSTACK_FAULT_PROFILES=1 \
+          FULLSTACK_STATEFUL_SEED="${{ env.FULLSTACK_SEED }}" \
           YAMADA_BACKEND_DIR="$GITHUB_WORKSPACE/yamada_coaching_backend" \
           make fullstack-verify-deep
 
@@ -55,9 +134,122 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: fullstack-verify-deep-logs
+          name: fullstack-deep-artifacts
           retention-days: 14
           if-no-files-found: ignore
           path: |
-            ${{ github.workspace }}/yamada_coaching_app/.fullstack_tmp.*/backend.log
-            ${{ github.workspace }}/yamada_coaching_app/.fullstack_tmp.*/stateful-fuzz.junit.xml
+            ${{ github.workspace }}/yamada_coaching_app/.fullstack_tmp.*/artifacts/**
+
+  device-readiness:
+    if: github.event_name != 'schedule'
+    needs:
+      - fullstack-verify-fast
+      - fullstack-verify-deep
+    uses: ./.github/workflows/fullstack_verify_device.yml
+    with:
+      iterations: "1"
+      apns_mode: "mock"
+      route_screen: "log"
+      run_contract: true
+    secrets: inherit
+
+  fullstack-verify-nightly:
+    if: github.event_name == 'schedule'
+    runs-on: macos-15
+    timeout-minutes: 120
+    env:
+      BACKEND_REPOSITORY: harvard-chan-school/yamada_coaching_backend
+      XCODE_TEST_DESTINATION: platform=iOS Simulator,name=iPhone 16
+      FULLSTACK_SEED: nightly-${{ github.run_id }}
+    steps:
+      - name: Checkout app
+        uses: actions/checkout@v4
+        with:
+          path: yamada_coaching_app
+
+      - name: Checkout backend
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.BACKEND_REPOSITORY }}
+          path: yamada_coaching_backend
+          token: ${{ secrets.CROSS_REPO_TOKEN || github.token }}
+
+      - name: Set up backend python dependencies
+        run: |
+          cd "$GITHUB_WORKSPACE/yamada_coaching_backend"
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/pip install -r requirements.txt
+          .venv/bin/pip install -r requirements-test.txt
+
+      - name: Sync OpenAPI contract + generated catalog
+        run: |
+          cd "$GITHUB_WORKSPACE/yamada_coaching_app"
+          YAMADA_BACKEND_DIR="$GITHUB_WORKSPACE/yamada_coaching_backend" ./scripts/sync_openapi_contract.sh
+          git diff --exit-code md_files/contracts/openapi_contract_baseline.json YamadaCoachApp/Core/Networking/Generated/APIOperationCatalog.generated.swift
+
+      - name: Run fullstack verify nightly shard
+        run: |
+          cd "$GITHUB_WORKSPACE/yamada_coaching_app"
+          FULLSTACK_KEEP_TMP=1 \
+          FULLSTACK_ITERATIONS=5 \
+          FULLSTACK_STATEFUL=1 \
+          FULLSTACK_STATEFUL_EXAMPLES=35 \
+          FULLSTACK_STATEFUL_STEPS=35 \
+          FULLSTACK_FAULT_PROFILES=1 \
+          FULLSTACK_UI_MATRIX=1 \
+          FULLSTACK_UI_MATRIX_MAX_CASES=12 \
+          FULLSTACK_STATEFUL_SEED="${{ env.FULLSTACK_SEED }}" \
+          YAMADA_BACKEND_DIR="$GITHUB_WORKSPACE/yamada_coaching_backend" \
+          ./scripts/fullstack-verify.sh
+
+      - name: Upload nightly artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fullstack-nightly-artifacts
+          retention-days: 14
+          if-no-files-found: ignore
+          path: |
+            ${{ github.workspace }}/yamada_coaching_app/.fullstack_tmp.*/artifacts/**
+
+  agentic-exploration:
+    if: github.event_name != 'schedule'
+    runs-on: macos-15
+    timeout-minutes: 45
+    continue-on-error: true
+    env:
+      XCODE_TEST_DESTINATION: platform=iOS Simulator,name=iPhone 16
+      AGENTIC_SEED: ${{ github.run_id }}-agentic
+    steps:
+      - name: Checkout app
+        uses: actions/checkout@v4
+        with:
+          path: yamada_coaching_app
+
+      - name: Run agentic simulator exploration
+        run: |
+          cd "$GITHUB_WORKSPACE/yamada_coaching_app"
+          AGENTIC_EXPLORE_SEED="${{ env.AGENTIC_SEED }}" \
+          AGENTIC_EXPLORE_BUDGET=10 \
+          AGENTIC_EXPLORE_ARTIFACT_DIR="$GITHUB_WORKSPACE/yamada_coaching_app/.agentic_artifacts/agentic_explore" \
+          ./scripts/agentic-ui-explore.sh
+
+      - name: Run agentic auto-triage loop on failure
+        if: failure()
+        run: |
+          cd "$GITHUB_WORKSPACE/yamada_coaching_app"
+          REPAIR_TARGET_COMMAND="AGENTIC_EXPLORE_BUILD=0 AGENTIC_EXPLORE_INSTALL=0 AGENTIC_EXPLORE_SEED=${{ env.AGENTIC_SEED }} AGENTIC_EXPLORE_BUDGET=10 ./scripts/agentic-ui-explore.sh" \
+          REPAIR_STRICT=0 \
+          REPAIR_ARTIFACT_DIR="$GITHUB_WORKSPACE/yamada_coaching_app/.agentic_artifacts/agentic_repair" \
+          ./scripts/agentic-repair-loop.sh
+
+      - name: Upload agentic artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agentic-exploration-artifacts
+          retention-days: 14
+          if-no-files-found: ignore
+          path: |
+            ${{ github.workspace }}/yamada_coaching_app/.agentic_artifacts/**

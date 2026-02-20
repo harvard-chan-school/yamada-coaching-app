@@ -1,0 +1,65 @@
+{
+  "schema_version": "agentic_ui_scenarios_v1",
+  "scenarios": [
+    {
+      "id": "home_default",
+      "screen": "home",
+      "mock_variant": "default",
+      "deep_link": "yamadacoach://home"
+    },
+    {
+      "id": "home_celebration",
+      "screen": "home",
+      "mock_variant": "celebration",
+      "deep_link": "yamadacoach://journey"
+    },
+    {
+      "id": "home_evening",
+      "screen": "home",
+      "mock_variant": "evening",
+      "deep_link": "yamadacoach://coach"
+    },
+    {
+      "id": "chat_default",
+      "screen": "chat",
+      "mock_variant": "default",
+      "deep_link": "yamadacoach://coach"
+    },
+    {
+      "id": "log_default",
+      "screen": "log",
+      "mock_variant": "default",
+      "deep_link": "yamadacoach://log"
+    },
+    {
+      "id": "journey_default",
+      "screen": "journey",
+      "mock_variant": "default",
+      "deep_link": "yamadacoach://journey"
+    },
+    {
+      "id": "settings_route",
+      "screen": "settings",
+      "mock_variant": "default",
+      "deep_link": "yamadacoach://settings"
+    },
+    {
+      "id": "onboarding_default",
+      "screen": "onboarding",
+      "mock_variant": "onboarding",
+      "deep_link": "yamadacoach://onboarding"
+    },
+    {
+      "id": "coach_onboarding_variant",
+      "screen": "coach",
+      "mock_variant": "onboarding",
+      "deep_link": "yamadacoach://coach"
+    },
+    {
+      "id": "journey_evening",
+      "screen": "journey",
+      "mock_variant": "evening",
+      "deep_link": "yamadacoach://home"
+    }
+  ]
+}

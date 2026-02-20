@@ -6,6 +6,7 @@
 # - Xcode toolchain swift-format (validated via xcrun)
 # Optional:
 # - SwiftLint (installed via Homebrew when available)
+# - ShellCheck (installed via Homebrew when available)
 
 set -euo pipefail
 
@@ -24,25 +25,36 @@ echo "Xcode swift-format: $(xcrun --find swift-format)"
 echo "Xcode swift-format version: $(xcrun swift-format --version)"
 echo "Xcode swift version: $(xcrun swift --version | head -n 1)"
 
-if command -v swiftlint >/dev/null 2>&1; then
-    echo "SwiftLint already installed: $(command -v swiftlint)"
-    swiftlint version || true
-    echo "hint: refresh baseline after rule changes with 'make lint-baseline'."
-    exit 0
-fi
-
 if command -v brew >/dev/null 2>&1; then
-    echo "Installing SwiftLint via Homebrew..."
-    if brew list swiftlint >/dev/null 2>&1; then
-        brew upgrade swiftlint || true
+    if command -v swiftlint >/dev/null 2>&1; then
+        echo "SwiftLint already installed: $(command -v swiftlint)"
     else
-        brew install swiftlint
+        echo "Installing SwiftLint via Homebrew..."
+        if brew list swiftlint >/dev/null 2>&1; then
+            brew upgrade swiftlint || true
+        else
+            brew install swiftlint
+        fi
     fi
-    echo "SwiftLint installed: $(command -v swiftlint)"
+
+    if command -v shellcheck >/dev/null 2>&1; then
+        echo "ShellCheck already installed: $(command -v shellcheck)"
+    else
+        echo "Installing ShellCheck via Homebrew..."
+        if brew list shellcheck >/dev/null 2>&1; then
+            brew upgrade shellcheck || true
+        else
+            brew install shellcheck
+        fi
+    fi
+
+    echo "SwiftLint: $(command -v swiftlint || echo 'not found')"
     swiftlint version || true
+    echo "ShellCheck: $(command -v shellcheck || echo 'not found')"
+    shellcheck --version | head -n 2 || true
     echo "hint: refresh baseline after rule changes with 'make lint-baseline'."
     exit 0
 fi
 
-echo "note: Homebrew not found; SwiftLint installation skipped."
-echo "note: install SwiftLint manually to enable extra lint rules."
+echo "note: Homebrew not found; optional tooling installation skipped."
+echo "note: install SwiftLint and ShellCheck manually to enable full lint rules."

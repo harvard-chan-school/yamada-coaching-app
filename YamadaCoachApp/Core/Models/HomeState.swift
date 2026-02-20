@@ -258,6 +258,26 @@ struct StateMeta: Codable, Sendable {
 struct CacheInfo: Codable, Sendable {
   let status: String?
   let ttlSeconds: Int?
+  let cachedAt: String?
+  let refreshReason: String?
+  let refreshMode: String?
+  let retryAfterMs: Int?
+
+  init(
+    status: String?,
+    ttlSeconds: Int?,
+    cachedAt: String? = nil,
+    refreshReason: String? = nil,
+    refreshMode: String? = nil,
+    retryAfterMs: Int? = nil
+  ) {
+    self.status = status
+    self.ttlSeconds = ttlSeconds
+    self.cachedAt = cachedAt
+    self.refreshReason = refreshReason
+    self.refreshMode = refreshMode
+    self.retryAfterMs = retryAfterMs
+  }
 }
 
 struct PerformanceInfo: Codable, Sendable {

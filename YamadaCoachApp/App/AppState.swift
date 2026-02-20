@@ -27,6 +27,7 @@ final class AppState {
   let notificationManager: NotificationManager
   let liveActivityManager: LiveActivityManager
   let isUsingEphemeralDatabase: Bool
+  private var lifecycleTracker: AppLifecycleTracker?
 
   /// Dedicated URLSession for SSE streaming with extended timeout.
   let sseSession: URLSession
@@ -110,7 +111,14 @@ final class AppState {
         self.isMockDataActive = true
         self.mockVariant = LaunchArguments.mockVariant
       }
-      if let autoUserId = LaunchArguments.autoLoginUserId {
+      if LaunchArguments.isUITesting {
+        // Keep UI tests deterministic: avoid async auth/bootstrap races.
+        tokenManager.setTokens(
+          access: "ui-testing-access-token",
+          refresh: "ui-testing-refresh-token"
+        )
+        showOnboarding = false
+      } else if let autoUserId = LaunchArguments.autoLoginUserId {
         Task {
           await performAutoLogin(userId: autoUserId)
         }
@@ -155,6 +163,20 @@ final class AppState {
     showOnboarding = true
     showSettings = false
     selectedTab = .home
+  }
+
+  // MARK: - App Lifecycle
+
+  func handleAppLaunch() {
+    lifecycleTrackerInstance().handleLaunch()
+  }
+
+  func handleLifecyclePhaseChange(_ phase: AppLifecyclePhase) {
+    lifecycleTrackerInstance().handlePhaseChange(phase)
+  }
+
+  func handleAppWillTerminate() {
+    lifecycleTrackerInstance().handleWillTerminate()
   }
 
   // MARK: - Deep Link Navigation
@@ -214,6 +236,18 @@ final class AppState {
       }
     }
   #endif
+
+  private func lifecycleTrackerInstance() -> AppLifecycleTracker {
+    if let tracker = lifecycleTracker {
+      return tracker
+    }
+    let tracker = AppLifecycleTracker(
+      userId: apiConfiguration.userId,
+      eventLogger: eventLogger
+    )
+    lifecycleTracker = tracker
+    return tracker
+  }
 }
 
 // MARK: - Tab Definition

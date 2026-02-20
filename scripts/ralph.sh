@@ -8,7 +8,6 @@ MAX_TASKS=${1:-10}
 BUDGET=${2:-50}
 PRD="prd.json"
 LOG="ralph.log"
-PROGRESS="progress.txt"
 FAIL_COUNT=0
 MAX_FAILS=3
 TASK_DONE=0
@@ -70,7 +69,6 @@ $(cat progress.txt 2>/dev/null || echo '(empty)')
     --budget "$BUDGET" \
     --allowedTools "Read,Write,Edit,Bash,Glob,Grep" \
     2>&1)
-  EXIT_CODE=$?
   set -e
 
   echo "$OUTPUT" >> "$LOG"

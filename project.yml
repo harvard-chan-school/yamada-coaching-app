@@ -53,7 +53,7 @@ targets:
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: true
         INFOPLIST_KEY_UILaunchScreen_Generation: true
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
-        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_NSCameraUsageDescription: "Take photos of your meals for AI-powered nutrition analysis"
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "Use voice to log your meals hands-free"
         INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "Select meal photos from your library"
@@ -75,6 +75,17 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.yamadacoach.app.tests
+
+  YamadaCoachAppUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: Tests/YamadaCoachAppUITests
+    dependencies:
+      - target: YamadaCoachApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.yamadacoach.app.uitests
 
   YamadaWidget:
     type: app-extension
@@ -117,6 +128,7 @@ schemes:
       targets:
         YamadaCoachApp: all
         YamadaCoachAppTests: [test]
+        YamadaCoachAppUITests: [test]
         YamadaCoachAppSnapshotTests: [test]
     run:
       config: Debug
@@ -124,6 +136,7 @@ schemes:
       config: Debug
       targets:
         - YamadaCoachAppTests
+        - YamadaCoachAppUITests
         - YamadaCoachAppSnapshotTests
     profile:
       config: Release

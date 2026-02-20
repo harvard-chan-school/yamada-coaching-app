@@ -29,6 +29,7 @@ struct JourneyView: View {
         scienceContent
       }
     }
+    .accessibilityIdentifier("screen.journey")
     .navigationTitle("Journey")
     .task {
       await viewModel.loadData(appState: appState)

@@ -212,6 +212,7 @@ struct CoachMemoryItem: Codable, Sendable, Identifiable {
   let category: String?
   let content: String?
   let learnedAt: String?
+  let expiresAt: String?
   let source: String?
 
   var id: String { memoryId ?? UUID().uuidString }
@@ -226,6 +227,8 @@ struct CoachMemoryItem: Codable, Sendable, Identifiable {
     case learnedAt
     case learned_at
     case created_at
+    case expiresAt
+    case expiresAtRaw = "expires_at"
     case source
   }
 
@@ -234,12 +237,14 @@ struct CoachMemoryItem: Codable, Sendable, Identifiable {
     category: String? = nil,
     content: String? = nil,
     learnedAt: String? = nil,
+    expiresAt: String? = nil,
     source: String? = nil
   ) {
     self.memoryId = memoryId
     self.category = category
     self.content = content
     self.learnedAt = learnedAt
+    self.expiresAt = expiresAt
     self.source = source
   }
 
@@ -257,6 +262,9 @@ struct CoachMemoryItem: Codable, Sendable, Identifiable {
     let learnedAtSnake = try container.decodeIfPresent(String.self, forKey: .learned_at)
     let createdAt = try container.decodeIfPresent(String.self, forKey: .created_at)
     learnedAt = learnedAtCamel ?? learnedAtSnake ?? createdAt
+    let expiresAtCamel = try container.decodeIfPresent(String.self, forKey: .expiresAt)
+    let expiresAtSnake = try container.decodeIfPresent(String.self, forKey: .expiresAtRaw)
+    expiresAt = expiresAtCamel ?? expiresAtSnake
     source = try container.decodeIfPresent(String.self, forKey: .source)
   }
 
@@ -266,6 +274,7 @@ struct CoachMemoryItem: Codable, Sendable, Identifiable {
     try container.encodeIfPresent(category, forKey: .category)
     try container.encodeIfPresent(content, forKey: .content)
     try container.encodeIfPresent(learnedAt, forKey: .learned_at)
+    try container.encodeIfPresent(expiresAt, forKey: .expiresAtRaw)
     try container.encodeIfPresent(source, forKey: .source)
   }
 }

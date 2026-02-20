@@ -7,11 +7,13 @@ import Observation
 /// between split messages (per SSOT §4.3), quick replies, and evidence state.
 @MainActor
 @Observable
+// swiftlint:disable:next type_body_length
 final class ChatViewModel {
 
   var messages: [ChatHistoryMessage] = []
   var inputText = ""
   var isCoachTyping = false
+  var continuitySignal: String?
   var quickReplies: [QuickReply]?
   var lastSafety: SafetyInfo?
   var selectedEvidence: EvidenceSource?
@@ -21,6 +23,7 @@ final class ChatViewModel {
   /// Session-level evidence hint counter (§10D.2: max 3 per session)
   private var evidenceHintsShownCount = 0
   private static let maxEvidenceHintsPerSession = 3
+  private static let continuitySnippetMaxLength = 72
 
   func loadInitial(appState: AppState) async {
     #if DEBUG
@@ -43,6 +46,7 @@ final class ChatViewModel {
           QuickReply(label: "Log a meal", value: "log_meal"),
           QuickReply(label: "What should I focus on?", value: "next_focus")
         ]
+        continuitySignal = nil
         return
       }
     #endif
@@ -51,6 +55,7 @@ final class ChatViewModel {
       let response = try await appState.apiClient.fetchChatHistory()
       if let history = response.messages {
         messages = history
+        continuitySignal = Self.buildContinuitySignal(from: history)
       }
     } catch {
       // Silently fail — user can still send new messages
@@ -69,6 +74,10 @@ final class ChatViewModel {
     quickReplies = nil
 
     appendUserMessage(messageText, hasPhoto: hasPhoto)
+    continuitySignal = Self.buildContinuitySignal(
+      from: messages,
+      excludingMostRecentUserMessage: true
+    )
     let messageType = hasPhoto ? "photo" : "text"
     appState.eventLogger.logMessageSent(
       messageType: messageType, userId: appState.apiConfiguration.userId)
@@ -81,6 +90,10 @@ final class ChatViewModel {
   func sendQuickReply(_ reply: QuickReply, appState: AppState) {
     quickReplies = nil
     appendUserMessage(reply.label)
+    continuitySignal = Self.buildContinuitySignal(
+      from: messages,
+      excludingMostRecentUserMessage: true
+    )
     appState.eventLogger.logQuickReplyTap(
       value: reply.value, userId: appState.apiConfiguration.userId)
 
@@ -179,6 +192,52 @@ final class ChatViewModel {
     "published", "journal", "scientists", "data shows", "trial",
     "meta-analysis", "systematic review", "randomized", "cohort"
   ]
+
+  /// Builds continuity microcopy from the previous user message (§15.1).
+  /// Example output: Last time you mentioned "late-night snacking after work"
+  static func buildContinuitySignal(
+    from messages: [ChatHistoryMessage],
+    excludingMostRecentUserMessage: Bool = false
+  ) -> String? {
+    var userMessages = messages.filter { $0.role == "user" }
+    if excludingMostRecentUserMessage, !userMessages.isEmpty {
+      userMessages.removeLast()
+    }
+    guard let lastUserMessage = userMessages.last else {
+      return nil
+    }
+
+    let normalized = normalizeContinuitySource(lastUserMessage.content)
+    guard !normalized.isEmpty else {
+      return nil
+    }
+    let snippet = truncateContinuitySnippet(normalized, maxLength: continuitySnippetMaxLength)
+    return "Last time you mentioned \"\(snippet)\""
+  }
+
+  private static func normalizeContinuitySource(_ content: String) -> String {
+    // Chat photo messages are prefixed with a camera icon on the client side.
+    let withoutAttachmentPrefix = content.replacingOccurrences(of: "📷", with: "")
+    let collapsedWhitespace =
+      withoutAttachmentPrefix
+      .split(whereSeparator: { $0.isWhitespace })
+      .joined(separator: " ")
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+    return collapsedWhitespace
+  }
+
+  private static func truncateContinuitySnippet(_ text: String, maxLength: Int) -> String {
+    guard text.count > maxLength else {
+      return text
+    }
+
+    let limitIndex = text.index(text.startIndex, offsetBy: maxLength)
+    var truncated = String(text[..<limitIndex])
+    if let lastSpace = truncated.lastIndex(of: " ") {
+      truncated = String(truncated[..<lastSpace])
+    }
+    return "\(truncated)..."
+  }
 
   static func findEvidenceChunkIndex(_ messages: [ChatMessageResponse]) -> Int? {
     for (index, msg) in messages.enumerated() {
