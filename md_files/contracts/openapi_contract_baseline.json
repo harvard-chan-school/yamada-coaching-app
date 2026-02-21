@@ -1,0 +1,1565 @@
+{
+  "openapi_version": "3.1.0",
+  "operation_count": 44,
+  "operations": {
+    "DELETE /account": {
+      "method": "delete",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "query",
+          "name": "grace_days",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "in": "query",
+          "name": "user_id",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "path": "/account",
+      "request": {},
+      "responses": {
+        "200": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      }
+    },
+    "DELETE /memory/items/{item_id}": {
+      "method": "delete",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "path",
+          "name": "item_id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "in": "query",
+          "name": "user_id",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "path": "/memory/items/{item_id}",
+      "request": {},
+      "responses": {
+        "200": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      }
+    },
+    "DELETE /memory/{item_id}": {
+      "method": "delete",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "path",
+          "name": "item_id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "in": "query",
+          "name": "user_id",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "path": "/memory/{item_id}",
+      "request": {},
+      "responses": {
+        "200": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      }
+    },
+    "GET /account/export": {
+      "method": "get",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "query",
+          "name": "all_signals",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "in": "query",
+          "name": "limit_chat",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "in": "query",
+          "name": "limit_exposures",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "in": "query",
+          "name": "signals_days",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "in": "query",
+          "name": "user_id",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "path": "/account/export",
+      "request": {},
+      "responses": {
+        "200": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      }
+    },
+    "GET /account/profile": {
+      "method": "get",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "query",
+          "name": "user_id",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "path": "/account/profile",
+      "request": {},
+      "responses": {
+        "200": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      }
+    },
+    "GET /account/voice-settings": {
+      "method": "get",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "query",
+          "name": "user_id",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "path": "/account/voice-settings",
+      "request": {},
+      "responses": {
+        "200": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      }
+    },
+    "GET /chat/history": {
+      "method": "get",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "query",
+          "name": "before_id",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "query",
+          "name": "limit",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "in": "query",
+          "name": "user_id",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "path": "/chat/history",
+      "request": {},
+      "responses": {
+        "200": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      }
+    },
+    "GET /exposures/{exposure_id}/agent_meta": {
+      "method": "get",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "path",
+          "name": "exposure_id",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "path": "/exposures/{exposure_id}/agent_meta",
+      "request": {},
+      "responses": {
+        "200": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      }
+    },
+    "GET /health": {
+      "method": "get",
+      "parameters": [],
+      "path": "/health",
+      "request": {},
+      "responses": {
+        "200": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      }
+    },
+    "GET /memory": {
+      "method": "get",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "query",
+          "name": "user_id",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "path": "/memory",
+      "request": {},
+      "responses": {
+        "200": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      }
+    },
+    "GET /nutrition/search": {
+      "method": "get",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "query",
+          "name": "boost_foods",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "query",
+          "name": "limit",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "in": "query",
+          "name": "locale",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "query",
+          "name": "q",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "in": "query",
+          "name": "user_id",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "path": "/nutrition/search",
+      "request": {},
+      "responses": {
+        "200": {
+          "type": "unknown"
+        }
+      }
+    },
+    "GET /onboarding/status": {
+      "method": "get",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "query",
+          "name": "user_id",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "path": "/onboarding/status",
+      "request": {},
+      "responses": {
+        "200": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      }
+    },
+    "GET /state/home": {
+      "method": "get",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "query",
+          "name": "date_local",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "query",
+          "name": "force_refresh",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "in": "query",
+          "name": "include_agent_meta",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "in": "query",
+          "name": "locale",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "query",
+          "name": "now_local",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "query",
+          "name": "progressive",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "in": "query",
+          "name": "timezone",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "query",
+          "name": "user_id",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "path": "/state/home",
+      "request": {},
+      "responses": {
+        "200": {
+          "type": "unknown"
+        }
+      }
+    },
+    "GET /state/page/{page_id}": {
+      "method": "get",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "path",
+          "name": "page_id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "in": "query",
+          "name": "category",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "query",
+          "name": "date_local",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "query",
+          "name": "force_refresh",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "in": "query",
+          "name": "include_agent_meta",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "in": "query",
+          "name": "locale",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "query",
+          "name": "now_local",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "query",
+          "name": "progressive",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "in": "query",
+          "name": "timezone",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "query",
+          "name": "user_id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "in": "query",
+          "name": "view",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "path": "/state/page/{page_id}",
+      "request": {},
+      "responses": {
+        "200": {
+          "type": "unknown"
+        }
+      }
+    },
+    "GET /state/widget": {
+      "method": "get",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "query",
+          "name": "user_id",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "path": "/state/widget",
+      "request": {},
+      "responses": {
+        "200": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      }
+    },
+    "GET /todos/active": {
+      "method": "get",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "query",
+          "name": "user_id",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "path": "/todos/active",
+      "request": {},
+      "responses": {
+        "200": {
+          "type": "unknown"
+        }
+      }
+    },
+    "PATCH /live-activity/update": {
+      "method": "patch",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "path": "/live-activity/update",
+      "request": {
+        "required": true,
+        "schema": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      },
+      "responses": {
+        "200": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      }
+    },
+    "POST /account/cancel-delete": {
+      "method": "post",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "path": "/account/cancel-delete",
+      "request": {
+        "required": true,
+        "schema": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      },
+      "responses": {
+        "200": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      }
+    },
+    "POST /auth/token": {
+      "method": "post",
+      "parameters": [],
+      "path": "/auth/token",
+      "request": {
+        "required": true,
+        "schema": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      },
+      "responses": {
+        "200": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      }
+    },
+    "POST /auth/token/refresh": {
+      "method": "post",
+      "parameters": [],
+      "path": "/auth/token/refresh",
+      "request": {
+        "required": true,
+        "schema": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      },
+      "responses": {
+        "200": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      }
+    },
+    "POST /auth/token/revoke": {
+      "method": "post",
+      "parameters": [],
+      "path": "/auth/token/revoke",
+      "request": {
+        "required": true,
+        "schema": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      },
+      "responses": {
+        "200": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      }
+    },
+    "POST /chat/send": {
+      "method": "post",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "path": "/chat/send",
+      "request": {
+        "required": true,
+        "schema": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      },
+      "responses": {
+        "200": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      }
+    },
+    "POST /coach/respond": {
+      "method": "post",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-Response-Schema",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "path": "/coach/respond",
+      "request": {
+        "required": true,
+        "schema": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      },
+      "responses": {
+        "200": {
+          "type": "unknown"
+        }
+      }
+    },
+    "POST /events": {
+      "method": "post",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "path": "/events",
+      "request": {
+        "required": true,
+        "schema": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      },
+      "responses": {
+        "200": {
+          "type": "unknown"
+        }
+      }
+    },
+    "POST /events/batch": {
+      "method": "post",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "path": "/events/batch",
+      "request": {
+        "required": true,
+        "schema": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      },
+      "responses": {
+        "200": {
+          "type": "unknown"
+        }
+      }
+    },
+    "POST /experiments/assign": {
+      "method": "post",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "path": "/experiments/assign",
+      "request": {
+        "required": true,
+        "schema": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      },
+      "responses": {
+        "200": {
+          "type": "unknown"
+        }
+      }
+    },
+    "POST /experiments/log": {
+      "method": "post",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "path": "/experiments/log",
+      "request": {
+        "required": true,
+        "schema": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      },
+      "responses": {
+        "200": {
+          "type": "unknown"
+        }
+      }
+    },
+    "POST /feedback": {
+      "method": "post",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "path": "/feedback",
+      "request": {
+        "required": true,
+        "schema": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      },
+      "responses": {
+        "200": {
+          "type": "unknown"
+        }
+      }
+    },
+    "POST /live-activity/register": {
+      "method": "post",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "path": "/live-activity/register",
+      "request": {
+        "required": true,
+        "schema": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      },
+      "responses": {
+        "200": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      }
+    },
+    "POST /memory": {
+      "method": "post",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "path": "/memory",
+      "request": {
+        "required": true,
+        "schema": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      },
+      "responses": {
+        "200": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      }
+    },
+    "POST /memory/propose": {
+      "method": "post",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "path": "/memory/propose",
+      "request": {
+        "required": true,
+        "schema": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      },
+      "responses": {
+        "200": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      }
+    },
+    "POST /memory/reset": {
+      "method": "post",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "path": "/memory/reset",
+      "request": {
+        "required": true,
+        "schema": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      },
+      "responses": {
+        "200": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      }
+    },
+    "POST /nutrition/confirm": {
+      "method": "post",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "path": "/nutrition/confirm",
+      "request": {
+        "required": true,
+        "schema": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      },
+      "responses": {
+        "200": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      }
+    },
+    "POST /nutrition/recognize": {
+      "method": "post",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "path": "/nutrition/recognize",
+      "request": {
+        "required": true,
+        "schema": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      },
+      "responses": {
+        "200": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      }
+    },
+    "POST /onboarding/step": {
+      "method": "post",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "path": "/onboarding/step",
+      "request": {
+        "required": true,
+        "schema": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      },
+      "responses": {
+        "200": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      }
+    },
+    "POST /push/register": {
+      "method": "post",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "path": "/push/register",
+      "request": {
+        "required": true,
+        "schema": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      },
+      "responses": {
+        "200": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      }
+    },
+    "POST /push/unregister": {
+      "method": "post",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "path": "/push/unregister",
+      "request": {
+        "required": true,
+        "schema": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      },
+      "responses": {
+        "200": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      }
+    },
+    "POST /rewards/claim": {
+      "method": "post",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "path": "/rewards/claim",
+      "request": {
+        "required": true,
+        "schema": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      },
+      "responses": {
+        "200": {
+          "type": "unknown"
+        }
+      }
+    },
+    "POST /todos/{todo_instance_id}/action": {
+      "method": "post",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "path",
+          "name": "todo_instance_id",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "path": "/todos/{todo_instance_id}/action",
+      "request": {
+        "required": true,
+        "schema": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      },
+      "responses": {
+        "200": {
+          "type": "unknown"
+        }
+      }
+    },
+    "PUT /account/profile": {
+      "method": "put",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "path": "/account/profile",
+      "request": {
+        "required": true,
+        "schema": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      },
+      "responses": {
+        "200": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      }
+    },
+    "PUT /account/voice-settings": {
+      "method": "put",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "path": "/account/voice-settings",
+      "request": {
+        "required": true,
+        "schema": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      },
+      "responses": {
+        "200": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      }
+    },
+    "PUT /memory/consent": {
+      "method": "put",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "path": "/memory/consent",
+      "request": {
+        "required": true,
+        "schema": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      },
+      "responses": {
+        "200": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      }
+    },
+    "PUT /memory/items/{item_id}": {
+      "method": "put",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "path",
+          "name": "item_id",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "path": "/memory/items/{item_id}",
+      "request": {
+        "required": true,
+        "schema": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      },
+      "responses": {
+        "200": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      }
+    },
+    "PUT /memory/{item_id}": {
+      "method": "put",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-User-Token",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "header",
+          "name": "authorization",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "in": "path",
+          "name": "item_id",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "path": "/memory/{item_id}",
+      "request": {
+        "required": true,
+        "schema": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      },
+      "responses": {
+        "200": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      }
+    }
+  },
+  "schema_version": "openapi_contract_snapshot_v1"
+}

@@ -1,0 +1,147 @@
+name: Fullstack Verify Device
+
+on:
+  workflow_call:
+    inputs:
+      device_destination:
+        description: "Optional xcode destination (e.g. platform=iOS,id=<UDID>)"
+        required: false
+        default: ""
+        type: string
+      iterations:
+        description: "Device E2E iterations"
+        required: false
+        default: "1"
+        type: string
+      apns_mode:
+        description: "APNs sender mode"
+        required: false
+        default: "mock"
+        type: string
+      route_screen:
+        description: "Expected route target for tap verification"
+        required: false
+        default: "log"
+        type: string
+      run_contract:
+        description: "Run backend push/live contract subset before device tests"
+        required: false
+        default: true
+        type: boolean
+    secrets:
+      CROSS_REPO_TOKEN:
+        required: false
+      YAMADA_TEST_AUTH_SECRET:
+        required: false
+      YAMADA_DEVICE_PUSH_TOKEN:
+        required: false
+      YAMADA_DEVICE_LIVE_ACTIVITY_PUSH_TOKEN:
+        required: false
+  workflow_dispatch:
+    inputs:
+      device_destination:
+        description: "Optional xcode destination (e.g. platform=iOS,id=<UDID>)"
+        required: false
+        type: string
+      iterations:
+        description: "Device E2E iterations"
+        required: true
+        default: "1"
+        type: string
+      apns_mode:
+        description: "APNs sender mode"
+        required: true
+        default: "mock"
+        type: choice
+        options:
+          - mock
+          - auto
+          - curl
+      route_screen:
+        description: "Expected route target for tap verification"
+        required: true
+        default: "log"
+        type: string
+      run_contract:
+        description: "Run backend push/live contract subset before device tests"
+        required: true
+        default: "true"
+        type: choice
+        options:
+          - "true"
+          - "false"
+  schedule:
+    - cron: "30 3 * * *"
+
+concurrency:
+  group: fullstack-verify-device-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  fullstack-verify-device:
+    runs-on: [self-hosted, macOS]
+    timeout-minutes: 120
+    env:
+      BACKEND_REPOSITORY: harvard-chan-school/yamada_coaching_backend
+    steps:
+      - name: Checkout app
+        uses: actions/checkout@v4
+        with:
+          path: yamada_coaching_app
+
+      - name: Checkout backend
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.BACKEND_REPOSITORY }}
+          path: yamada_coaching_backend
+          token: ${{ secrets.CROSS_REPO_TOKEN || github.token }}
+
+      - name: Set up backend python dependencies
+        run: |
+          cd "$GITHUB_WORKSPACE/yamada_coaching_backend"
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/pip install -r requirements.txt
+          .venv/bin/pip install -r requirements-test.txt
+
+      - name: Run device-only fullstack verify (T179)
+        env:
+          DEVICE_DESTINATION_INPUT: ${{ inputs.device_destination || github.event.inputs.device_destination || '' }}
+          DEVICE_ITERATIONS_INPUT: ${{ inputs.iterations || github.event.inputs.iterations || '1' }}
+          DEVICE_APNS_MODE_INPUT: ${{ inputs.apns_mode || github.event.inputs.apns_mode || 'mock' }}
+          DEVICE_ROUTE_SCREEN_INPUT: ${{ inputs.route_screen || github.event.inputs.route_screen || 'log' }}
+          DEVICE_RUN_CONTRACT_INPUT: ${{ inputs.run_contract || github.event.inputs.run_contract || 'true' }}
+        run: |
+          cd "$GITHUB_WORKSPACE/yamada_coaching_app"
+          FULLSTACK_KEEP_TMP=1 \
+          DEVICE_E2E_ITERATIONS="${DEVICE_ITERATIONS_INPUT}" \
+          DEVICE_E2E_APNS_MODE="${DEVICE_APNS_MODE_INPUT}" \
+          DEVICE_E2E_ROUTE_SCREEN="${DEVICE_ROUTE_SCREEN_INPUT}" \
+          DEVICE_E2E_RUN_CONTRACT="${DEVICE_RUN_CONTRACT_INPUT}" \
+          XCODE_DEVICE_DESTINATION="${DEVICE_DESTINATION_INPUT}" \
+          YAMADA_TEST_AUTH_SECRET="${{ secrets.YAMADA_TEST_AUTH_SECRET }}" \
+          YAMADA_DEVICE_PUSH_TOKEN="${{ secrets.YAMADA_DEVICE_PUSH_TOKEN }}" \
+          YAMADA_DEVICE_LIVE_ACTIVITY_PUSH_TOKEN="${{ secrets.YAMADA_DEVICE_LIVE_ACTIVITY_PUSH_TOKEN }}" \
+          YAMADA_BACKEND_DIR="$GITHUB_WORKSPACE/yamada_coaching_backend" \
+          ./scripts/fullstack-verify-device.sh
+
+      - name: Dump retained backend logs on failure
+        if: failure()
+        run: |
+          cd "$GITHUB_WORKSPACE/yamada_coaching_app"
+          for d in .fullstack_tmp.device.*; do
+            if [ -d "$d" ]; then
+              echo "=== $d/backend.log ==="
+              tail -n 300 "$d/backend.log" || true
+            fi
+          done
+
+      - name: Upload device fullstack artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fullstack-device-artifacts
+          retention-days: 14
+          if-no-files-found: ignore
+          path: |
+            ${{ github.workspace }}/yamada_coaching_app/.fullstack_tmp.device.*/artifacts/**

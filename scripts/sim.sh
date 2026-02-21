@@ -165,9 +165,9 @@ cmd_full_cycle() {
     echo "[2/4] Installing..."
     cmd_install
 
-    # Launch with mock data + target screen
-    echo "[3/4] Launching (screen=$screen, mock-data)..."
-    cmd_launch --mock-data --screen "$screen"
+    # Launch with deterministic UI-testing auth bypass so full-cycle reaches target screen.
+    echo "[3/4] Launching (screen=$screen, mock-data, ui-testing)..."
+    cmd_launch --ui-testing --mock-data --screen "$screen"
     sleep 3
 
     # Screenshot

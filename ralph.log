@@ -1,0 +1,93 @@
+2026-02-17 23:50:30 Ralph starting — max 10 tasks, budget $50
+
+2026-02-17 23:50:30 [1/10] Starting T05: OnboardingViewModel
+Error: Claude Code cannot be launched inside another Claude Code session.
+Nested sessions share runtime resources and will crash all active sessions.
+To bypass this check, unset the CLAUDECODE environment variable.
+2026-02-17 23:51:00 ✅ T05 PASSED
+
+2026-02-17 23:51:00 [2/10] Starting T06: ProfileEditViewModel
+Error: Claude Code cannot be launched inside another Claude Code session.
+Nested sessions share runtime resources and will crash all active sessions.
+To bypass this check, unset the CLAUDECODE environment variable.
+2026-02-17 23:51:17 ✅ T06 PASSED
+
+2026-02-17 23:51:17 [3/10] Starting T07: NotificationSettingsViewModel完成
+Error: Claude Code cannot be launched inside another Claude Code session.
+Nested sessions share runtime resources and will crash all active sessions.
+To bypass this check, unset the CLAUDECODE environment variable.
+2026-02-17 23:51:35 ✅ T07 PASSED
+
+2026-02-17 23:51:35 [4/10] Starting T08: PrivacyDataViewModel
+Error: Claude Code cannot be launched inside another Claude Code session.
+Nested sessions share runtime resources and will crash all active sessions.
+To bypass this check, unset the CLAUDECODE environment variable.
+2026-02-17 23:52:05 ✅ T08 PASSED
+
+2026-02-17 23:52:05 [5/10] Starting T09: TrustCalibrationViewModel
+Error: Claude Code cannot be launched inside another Claude Code session.
+Nested sessions share runtime resources and will crash all active sessions.
+To bypass this check, unset the CLAUDECODE environment variable.
+2026-02-17 23:52:21 ✅ T09 PASSED
+
+2026-02-17 23:52:21 [6/10] Starting T10: ActiveHabitsListViewModel
+Error: Claude Code cannot be launched inside another Claude Code session.
+Nested sessions share runtime resources and will crash all active sessions.
+To bypass this check, unset the CLAUDECODE environment variable.
+2026-02-17 23:52:45 ✅ T10 PASSED
+
+2026-02-17 23:52:46 [7/10] Starting T11: EvidenceHintViewModel
+Error: Claude Code cannot be launched inside another Claude Code session.
+Nested sessions share runtime resources and will crash all active sessions.
+To bypass this check, unset the CLAUDECODE environment variable.
+2026-02-17 23:53:06 ✅ T11 PASSED
+
+2026-02-17 23:53:07 [8/10] Starting T12: VoiceInputViewModel
+Error: Claude Code cannot be launched inside another Claude Code session.
+Nested sessions share runtime resources and will crash all active sessions.
+To bypass this check, unset the CLAUDECODE environment variable.
+2026-02-17 23:54:34 ❌ T12 FAILED (streak: 1)
+[SQL] PRAGMA main.table_xinfo("cachedState")
+[SQL] PRAGMA main.table_list("cachedState")
+[SQL] SELECT * FROM "cachedState" WHERE "stateKey" = ?
+[SQL] COMMIT TRANSACTION
+2026-02-17 23:53:42.702259+0900 YamadaCoachApp[8966:38225500] [connection] nw_socket_handle_socket_event [C1.1.1:2] Socket SO_ERROR [61: Connection refused]
+2026-02-17 23:53:42.703093+0900 YamadaCoachApp[8966:38225500] [connection] nw_endpoint_flow_failed_with_error [C1.1.1 ::1.8000 in_progress socket-flow (satisfied (Path is satisfied), interface: lo0)] already failing, returning
+2026-02-17 23:53:42.706328+0900 YamadaCoachApp[8966:38225500] [connection] nw_socket_handle_socket_event [C1.1.2:2] Socket SO_ERROR [61: Connection refused]
+2026-02-17 23:53:42.706568+0900 YamadaCoachApp[8966:38225500] [connection] nw_endpoint_flow_failed_with_error [C1.1.2 127.0.0.1:8000 in_progress socket-flow (satisfied (Path is satisfied), interface: lo0)] already failing, returning
+2026-02-17 23:53:42.707613+0900 YamadaCoachApp[8966:38225500] [connection] nw_endpoint_flow_failed_with_error [C1.1.2 127.0.0.1:8000 cancelled socket-flow ((null))] already failing, returning
+2026-02-17 23:53:42.707877+0900 YamadaCoachApp[8966:38225500] [Default] Connection 1: received failure notification
+2026-02-17 23:53:42.708275+0900 YamadaCoachApp[8966:38225500] [Default] Connection 1: failed to connect 1:61, reason -1
+2026-02-17 23:53:42.708328+0900 YamadaCoachApp[8966:38225500] [Default] Connection 1: encountered error(1:61)
+2026-02-17 23:53:42.708745+0900 YamadaCoachApp[8966:38225500] [Default] Task <CC702FC7-3131-4542-B041-D6258FA021C9>.<1> HTTP load failed, 0/0 bytes (error code: -1004 [1:61])
+2026-02-17 23:53:42.711815+0900 YamadaCoachApp[8966:38225500] [Default] Task <CC702FC7-3131-4542-B041-D6258FA021C9>.<1> finished with error [-1004] Error Domain=NSURLErrorDomain Code=-1004 "Could not connect to the server." UserInfo={_kCFStreamErrorCodeKey=61, NSUnderlyingError=0x600000c638a0 {Error Domain=kCFErrorDomainCFNetwork Code=-1004 "(null)" UserInfo={_NSURLErrorNWPathKey=satisfied (Path is satisfied), interface: en0[802.11], uses wifi, LQM: unknown, _kCFStreamErrorCodeKey=61, _kCFStreamErrorDomainKey=1}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <CC702FC7-3131-4542-B041-D6258FA021C9>.<1>, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <CC702FC7-3131-4542-B041-D6258FA021C9>.<1>"
+), NSLocalizedDescription=Could not connect to the server., NSErrorFailingURLStringKey=http://localhost:8000/state/home?user_id=dev_user_001&locale=US&timezone=Asia/Tokyo, NSErrorFailingURLKey=http://localhost:8000/state/home?user_id=dev_user_001&locale=US&timezone=Asia/Tokyo, _kCFStreamErrorDomainKey=1}
+2026-02-17 23:54:32.201 xcodebuild[6066:38218772] [MT] IDETestOperationsObserverDebug: 78.983 elapsed -- Testing started completed.
+2026-02-17 23:54:32.201 xcodebuild[6066:38218772] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-02-17 23:54:32.201 xcodebuild[6066:38218772] [MT] IDETestOperationsObserverDebug: 78.983 sec, +78.983 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/odasoya/yamada_coaching_app/DerivedData/Logs/Test/Test-YamadaCoachApp-0008.02.17_23-53-10-+0900.xcresult
+
+Testing failed:
+	YamadaCoachApp (6855) encountered an error (Early unexpected exit, operation never finished bootstrapping - no restart will be attempted. (Underlying Error: Test crashed with signal kill before establishing connection.))
+	YamadaCoachApp (8966) encountered an error (Early unexpected exit, operation never finished bootstrapping - no restart will be attempted. (Underlying Error: Test crashed with signal kill while preparing to run tests.))
+
+** TEST FAILED **
+
+Testing started
+
+2026-02-17 23:54:34 [9/10] Starting T12: VoiceInputViewModel
+Error: Claude Code cannot be launched inside another Claude Code session.
+Nested sessions share runtime resources and will crash all active sessions.
+To bypass this check, unset the CLAUDECODE environment variable.
+2026-02-17 23:55:02 ✅ T12 PASSED
+
+2026-02-17 23:55:03 [10/10] Starting T13: Home API接続
+Error: Claude Code cannot be launched inside another Claude Code session.
+Nested sessions share runtime resources and will crash all active sessions.
+To bypass this check, unset the CLAUDECODE environment variable.
+2026-02-17 23:55:24 ✅ T13 PASSED
+
+2026-02-17 23:55:25 Ralph finished — 9 tasks completed

@@ -701,11 +701,31 @@ Coach: "That's not luck — that's a habit forming.     ← 成長の言語化
 2. 「ランチにサンドイッチとコーヒー」
 3. AI解析 → 確認 → フィードバック
 
+### 6.2.1 Dynamic Meal Time Estimation
+
+食事記録のStep 4（時間帯の自動推定）を、ユーザーの実際のパターンで改善する:
+
+- **データソース**: 過去14日間の `meal_time_samples_by_type` から中央値を計算
+- **利用**: `/state/home` の `meal_context.typical_*_time` で iOS 側の初期選択を動的に設定
+- **フォールバック**: サンプル数 < 3 の場合は static clock-based 推定を使用
+  - breakfast: 07:00-10:00 → lunch: 11:00-14:00 → dinner: 17:00-21:00
+- **更新頻度**: `/state/home` リクエスト時に最新の signals rollup から自動反映
+
 ### 6.3 外食・コンビニ対応（山田さんパターン）
 - ユーザーが「eating out tonight」と伝えた場合、AIがレストランの種類を質問
 - 「McDonald's」→ 「Here are some balanced options: grilled chicken wrap, side salad...」
 - 「convenience store」→ 「Try: onigiri + grilled chicken + salad combo」
 - yamada_rawの「コンビニの写真でお送りします！」パターンを再現
+
+### 6.3.1 Contextual Food Search
+
+テキスト検索の結果をユーザーの食事パターンでパーソナライズする:
+
+- **リランキング**: `meal_context.most_common_foods` に一致する検索結果のスコアを 1.5x にブースト
+- **API**: `/nutrition/search` に `boost_foods` クエリパラメータ追加（カンマ区切り）
+  - 例: `GET /nutrition/search?q=chi&user_id=test-user-001&boost_foods=chicken,rice`
+- **ロジック**: 検索結果の food name に boost_foods のいずれかが部分一致する場合、ソート順位を上げる
+- **フォールバック**: `boost_foods` 未指定時は従来の検索順序を維持
 
 ### 6.4 ログ KPI
 - log_time_to_complete_p95 <= 30s
@@ -916,9 +936,23 @@ Notifications
 
 Privacy & Data
   ├── Data Export
+  ├── Voice Data (voice input / metadata control)
   ├── Delete Account
   └── Privacy Policy / AI Disclosure
 ```
+
+### 9.2.1 Voice Data Controls（Privacy-by-default）
+- 配置: `Settings > Privacy & Data > Voice Data`
+- `Enable Voice Input`:
+  - OFF時は `message_type: "voice"` をサーバー側で拒否（`403`）
+  - ON時は既存のVoiceフローを許可
+- `Store Voice Metadata`:
+  - OFF時は `voice_meta`（provider/confidence/duration 等）を保存しない
+  - ON時は Exposure `agent_meta` へ記録
+- API契約:
+  - `GET /account/voice-settings` → `{ voice_data_enabled, voice_meta_enabled }`
+  - `PUT /account/voice-settings` → 上記2値を更新
+- 初期値: `voice_data_enabled=true`, `voice_meta_enabled=true`。更新は即時反映。
 
 ### 9.3 Coach Memory（Memory Transparency）
 ```
@@ -997,7 +1031,7 @@ Privacy & Data
 - マイルストーン達成後に自動終了
 
 **バックエンドAPI:**
-- `POST /live-activity/register` → push_token + activity_type 登録
+- `POST /live-activity/register` → `user_id + activity_type` で冪等upsert（token rotation時は同一registration更新）
 - `PATCH /live-activity/update` → content_state の更新（ActivityKit push）
 - 更新頻度: 5-15秒のウィンドウで最新データ反映
 
@@ -1335,6 +1369,17 @@ v2.6の全フィールドを継承した上で、以下を追加:
     "evidence_hint_id": "evh_0123abcd4567ef89",
     "hint_text": "Based on Harvard nutrition research",
     "display_layer": "hint|card|none"
+  },
+  "meal_context": {
+    "typical_breakfast_time": "07:30",
+    "typical_lunch_time": "12:15",
+    "typical_dinner_time": "19:00",
+    "last_meal_time": "12:15",
+    "most_common_foods": ["chicken", "rice", "salad"],
+    "most_common_places": ["home", "office"],
+    "meal_type_counts_7d": {"breakfast": 5, "lunch": 7, "dinner": 6, "snack": 3},
+    "logging_streak_7d": 5,
+    "breakfast_skips_7d": 2
   }
 }
 ```
@@ -1981,13 +2026,18 @@ Journey画面「My Story」タブのチャプター生成設計。
 
 ### 18.1 チャプター生成トリガー
 
-| トリガー条件 | チャプタータイプ | 例 |
-|-------------|---------------|-----|
-| 初回ログ完了 | Origin Chapter | "The Beginning: [User] starts tracking" |
-| Habit graduation | Growth Chapter | "Chapter 3: The Breakfast Routine" |
-| 50% Progress milestone | Midpoint Chapter | "Halfway There: A pattern emerges" |
-| Recovery成功（3日以上離脱→復帰） | Recovery Arc | "The Comeback: stronger than before" |
-| 30日継続達成 | Consistency Chapter | "One Month In: building something lasting" |
+| トリガー条件 | チャプタータイプ | narrative_arc_type | 例 |
+|-------------|---------------|-------------------|-----|
+| 初回ログ完了 | Origin Chapter | `origin` | "The Beginning: [User] starts tracking" |
+| Habit graduation | Growth Chapter | `growth` | "Chapter 3: The Breakfast Routine" |
+| 50% Progress milestone | Midpoint Chapter | `midpoint` | "Halfway There: A pattern emerges" |
+| Recovery成功（3日以上離脱→復帰） | Recovery Arc | `recovery` | "The Comeback: stronger than before" |
+| 30日継続達成 | Consistency Chapter | `consistency` | "One Month In: building something lasting" |
+| 3/7/14/21日ストリーク | Streak Chapter | `streak` | "A Week of Wins: 7-day streak" |
+| 週次振り返り | Reflection Chapter | `reflection` | "Week 3: Looking back, growing forward" |
+| オンボーディング完了 | Origin Chapter | `origin` | "Day One: A new beginning" |
+
+`narrative_arc_type` は `/state` の story chapter シリアライズに含まれ、iOS 側でチャプターのビジュアル表現（アイコン・色・アニメーション）を決定する。
 
 ### 18.2 物語生成ルール
 - **一人称視点**: ユーザーの視点で書く（「I discovered that...」ではなく「You discovered that...」）
@@ -2064,3 +2114,451 @@ else:
 - `celebration_trigger_rate >= 0.90`: 適格イベントでのCelebration発火率
 - `celebration_fatigue_rate <= 0.1`: 同一ユーザーが連続Celebrationをスキップした率
 - `reward_variability >= 0.3`: 報酬タイプの多様性指標
+
+---
+
+## 21) 2026-02-19 実装反映ログ（運用アップデート）
+
+### 21.1 実装完了（Frontend + Backend統合）
+- **Live Activity E2E**: `ActivityKit` による `request/update`、`pushTokenUpdates` 監視、backend `/live-activity/register` `/live-activity/update` 連携を実装。
+- **Live Activity register 冪等化**: `POST /live-activity/register` を `user_id + activity_type` の upsert に変更し、token更新時の重複登録と上限枯渇を防止。
+- **Widget Mediumレイアウト準拠**: Day表記と `Today's Focus` を App Group shared defaults 経由で同期。
+- **Voice入力の仕様準拠**: iOS 26+ は `SpeechAnalyzer` を第一選択、失敗時は `SFSpeechRecognizer` へフォールバック。
+- **Voice Data設定の実装**: Settings > Privacy に `Enable Voice Input` / `Store Voice Metadata` を追加し、`/account/voice-settings` と双方向同期。
+- **Voice privacy 強制適用**: backend `/chat/send` で `voice_data_enabled=false` は `403`、`voice_meta_enabled=false` は `voice_meta` 非保存を保証。
+- **Science Library導線補完**: Journey/Settings の両方から Science Library コンテキストを解決可能に修正。
+
+### 21.2 テスト基盤アップデート（長期安定運用）
+- Snapshotテストを環境依存サイズから切り離し、画面サイズを固定（393x852）して再記録。
+- Snapshot記録モードを常時ONから外し、環境変数で明示有効化する方式に統一。
+- 単体テスト + Snapshotテストを最新差分で再検証し、リグレッションのない状態を確認。
+- backendは `ruff check .` + `pytest -q` を再実行し、`658 passed, 2 skipped` を確認。
+
+### 21.3 2026ベストプラクティス反映ポリシー
+1. **Live Activity/通知**: APNsトピックは `bundle-id.push-type.liveactivity` を前提に運用し、未設定時も安全側フォールバックを持つ。
+2. **音声入力**: ヘルスデータ領域はオンデバイス推論を優先し、サーバー送信は最小化（privacy-by-default）。
+3. **APIセキュリティ**: 認証バイパスとBOLAを防ぐため、環境変数依存の匿名通過を禁止し、テストで継続検証する。
+4. **テスト運用**: Snapshotは非決定性を排除（固定viewport・明示記録）、backendは `ruff + pytest` を品質ゲート化する。
+5. **冪等API設計**: モバイルtoken rotation前提で、`register` 系APIは業務キー（`user_id + activity_type`）upsertを標準とする。
+6. **データ最小化**: Voiceは「機能利用」と「メタデータ保存」を分離し、ユーザー設定をサーバー側で必ず強制する。
+
+### 21.4 参照ソース（2026-02-19確認）
+- Apple ActivityKit: https://developer.apple.com/documentation/activitykit
+- Apple Speech `SpeechAnalyzer`: https://developer.apple.com/documentation/speech/speechanalyzer
+- Apple APNs（provider API）: https://developer.apple.com/library/archive/documentation/NetworkingInternet/Conceptual/RemoteNotificationsPG/CommunicatingwithAPNs.html
+- OWASP API Security Top 10 (2023): https://owasp.org/API-Security/
+- IETF RFC 8725 (JWT BCP): https://www.rfc-editor.org/rfc/rfc8725
+- pytest Good Integration Practices: https://docs.pytest.org/en/stable/explanation/goodpractices.html
+- SnapshotTesting migration (`withSnapshotTesting`): https://github.com/pointfreeco/swift-snapshot-testing/blob/main/Sources/SnapshotTesting/Documentation.docc/Articles/MigrationGuides/MigratingTo1.17.md
+
+---
+
+## 22) 2026-02-19 Remediation Addendum（実装整合・運用安定化）
+
+### 22.1 仕様差分の是正（必須）
+- Profile API不足を補完: backendに `GET/PUT /account/profile` を追加し、Settings > Profile の保存を実データ化。
+- Coach Memory CRUD契約を整合:
+  - `POST /memory`
+  - `PUT /memory/{item_id}`
+  - `DELETE /memory/{item_id}`
+  - 既存 `/memory/items/{item_id}` は互換維持。
+- Meal Confirm契約を整合: `POST /nutrition/confirm` を追加し、`MEAL_LOGGED` をイベント/Signalsへ反映。
+- Push登録契約を整合: `POST /push/register` で `environment` を `apns_env` aliasとして受理。
+- Widget state契約を整合: `/state/widget` で `logging_streak_7d` / `meal_log_count` を widgetキーへ正規化。
+
+### 22.2 iOS実装の是正（必須）
+- Voice Data設定を `AppState` 共有状態として保持し、Chat/MealLogの音声導線を即時ON/OFF連動。
+- Live Activityを `daily_coaching` に加えて `milestone_countdown` まで同期。
+- `AppState` のDB初期化を fail-open 化（永続DB失敗時は in-memory fallback）し、起動時クラッシュを回避。
+- Coach Memoryモデルをbackend旧形式 (`id`/`text`) と新形式 (`memory_id`/`content`) の両方でデコード可能化。
+- 実機運用を強化: `scripts/build.sh` に `--device` / `--destination` を追加。
+- テスト運用警告を解消: `scripts/build.sh` の simulator destination に `arch=$(uname -m)` を明示し、xcodebuild duplicate destination warning を除去。
+- iOS validation警告を解消: iPad supported orientation に `UIInterfaceOrientationPortraitUpsideDown` を追加。
+
+### 22.3 検証結果（2026-02-19）
+- Frontend: `make test` 成功（Unit + Snapshot全通過）
+- Frontend: `./scripts/build.sh build --destination "generic/platform=iOS"` 成功（interface orientation warning解消）
+- Backend: `pytest -q` 成功（`665 passed, 2 skipped`）
+- Backend: `ruff check .` 成功
+
+## 2026-02-19 Stateful Fuzz + PR Gate Integration
+
+### 目的
+- 手動実機依存を減らし、frontend-backend連携の状態遷移バグをPR時点で早期検知する。
+
+### 追加した品質ゲート
+- backend stateful fuzz（Hypothesis RuleBasedStateMachine）を追加。
+  - テスト: `tests/stateful_fuzz/test_api_stateful_fuzz.py`
+  - ランナー: `scripts/run_stateful_fuzz.sh`
+- app側 fullstack deep検証にstateful fuzzを統合。
+  - `make fullstack-verify-deep` は以下を実行:
+    1. backend契約テスト
+    2. backend stateful fuzz
+    3. iOS live integration tests を反復実行
+
+### CI（PR）
+- backend: `.github/workflows/ci.yml` に `stateful-fuzz` job を追加（pull_request時）。
+- app: `.github/workflows/fullstack_verify_deep.yml` を追加し、PRごとに `make fullstack-verify-deep` を実行。
+
+### 実行パラメータ（既定）
+- `FULLSTACK_STATEFUL=1`（deep targetで有効）
+- `FULLSTACK_STATEFUL_EXAMPLES=20`
+- `FULLSTACK_STATEFUL_STEPS=25`
+- `FULLSTACK_ITERATIONS=3`
+
+## 23) 2026-02-19 Coverage Hardening Addendum（実装反映）
+
+### 23.1 追加した連携網羅テスト
+backend `tests/stateful_fuzz/test_api_stateful_fuzz.py` を v2 に拡張し、以下を状態遷移で検証:
+- `state/home`, `state/page/{page_id}`, `state/widget`
+- `chat/send` (text/voice), `chat/history`
+- `account/voice-settings` と voice privacy enforcement
+- `todos/active` + `todos/{id}/action`
+- `onboarding/status` + `onboarding/step`
+- `memory` CRUD, `account/profile` read/write
+- `push/register|unregister`, `live-activity/register|update`
+- `account/export`, `account` delete/cancel
+- `auth/token/refresh`, `auth/token/revoke`
+
+### 23.2 Root fix（新規検出不具合）
+- `POST /auth/token/refresh` の500を修正。
+- 原因: refresh token期限の naive/aware datetime 比較。
+- 対処: timezone-safe正規化を実装し、回帰テストを追加。
+
+### 23.3 Fullstack/CI運用強化
+- app `scripts/fullstack-verify.sh`
+  - contract suite を `20 tests` に拡張（`test_widget_route.py` 追加）
+  - `FULLSTACK_STATEFUL_SEED` 追加
+  - stateful fuzz JUnit出力を保持
+- backend `scripts/run_stateful_fuzz.sh`
+  - `STATEFUL_FUZZ_SEED` / `STATEFUL_FUZZ_JUNIT_XML` 追加
+- CI
+  - backend stateful job: dynamic port + failure artifact upload
+  - app deep workflow: seed注入 + failure artifact upload
+
+### 23.4 検証結果（2026-02-19）
+- `make fullstack-verify-deep`: success
+  - backend contract: `20 passed`
+  - backend stateful fuzz: `1 passed`
+  - iOS live integration: `3/3` pass
+- `make format`: success
+- `make lint`: success
+- backend `pytest -q tests/test_auth_jwt.py`: `19 passed`
+
+### 23.5 参照（公式）
+- Hypothesis stateful testing: https://hypothesis.readthedocs.io/en/latest/stateful.html
+- pytest good integration practices: https://docs.pytest.org/en/stable/explanation/goodpractices.html
+- GitHub Actions artifacts: https://docs.github.com/actions/using-workflows/storing-workflow-data-as-artifacts
+- RFC 8725 (JWT BCP): https://www.rfc-editor.org/rfc/rfc8725
+
+## 24) Remaining Coverage Roadmap (2-stage / Plan only)
+
+> 本節は「残り網羅の実装方針」。このターンではコード実装は行わない。
+
+### Stage A — Deterministic Coverage Foundation
+- 対象: contract/schema, stateful transitions, failure injection, migration compatibility, CI reproducibility
+- タスク: `T172-T178`
+- 完了条件:
+  - API operation coverage 100%
+  - Critical transition coverage >=95%
+  - Deep flake rate <=2%
+  - Reproducibility >=95%
+
+### Stage B — Real-world & Non-deterministic Coverage
+- 対象: 実機APNs/Live Activity, permission branching, lifecycle, LLM outage chaos, soak/concurrency, adversarial security
+- タスク: `T179-T185`
+- 完了条件:
+  - Device E2E success >=99%
+  - Soak重大エラー 0
+  - Unauthorized regressions 0
+  - SSOT weighted coverage score >=98%
+
+### Execution order
+1. Stage Aを完了
+2. Stage Bを連続実行
+3. 各StageのExit Criteria達成をゲート化
+
+### Planning notes
+- 1 PR = 1 intent で分割実装し、可観測性（seed/log/artifact）を必須化。
+- PRでは fast/deep を回し、nightlyで soak/device/security を回す。
+- seed/artifact不足のfailureは pass扱いにしない。
+
+## 25) Stage B Implementation Snapshot (2026-02-19)
+
+### 25.1 Delivered (`T179-T185`)
+- `T179` device-only APNs/Live Activity E2E:
+  - `scripts/fullstack-verify-device.sh` / `fullstack_verify_device.yml`
+  - `APNsLiveActivityDeviceE2ETests`（permission→delivery→tap→route）
+- `T180` notification permission matrix:
+  - app `denied/provisional/authorized` event mapping tests
+  - backend grant-kind aggregation + integration tests
+- `T181` lifecycle scenario suite:
+  - app `AppLifecycleTracker` + lifecycle event wiring + tests
+- `T182` provider chaos suite:
+  - backend provider fallback chain tests（rate limit/outage/partial timeout）
+- `T183` soak/concurrency nightly:
+  - backend `run_soak_concurrency.py` + nightly CI job
+  - stateful coverage report export（release gate入力）
+- `T184` security adversarial expansion:
+  - backend BOLA/IDOR/token replay/schema abuse tests
+  - `/events/batch` non-object payload guard
+- `T185` release gate checks:
+  - backend `check_release_gates.py`
+  - CI `release-gates` job（coverage score + flake + p95 latency + error budget）
+
+### 25.2 Re-validation
+- app: `xcodegen generate` / `make format` / `make lint` / `./scripts/build.sh test` success
+- backend: `./.venv/bin/ruff format --check .` / `./.venv/bin/ruff check .` success
+- backend: `./.venv/bin/python -m pytest -q` success (`688 passed, 3 skipped`)
+
+### 25.3 Operational note
+- Stage B実装は完了。以降は nightly soak artifacts と release-gate report を継続監視し、しきい値逸脱時のみ修正サイクルへ入る。
+
+## 26) Stage C Implementation Snapshot (2026-02-19)
+
+### 26.1 Delivered (`T186-T192`)
+- `T186` OpenAPI breaking-change gate:
+  - backend `scripts/openapi_contract.py` に operation/params/request/response の正規化スナップショット比較を実装。
+  - backend `scripts/export_openapi_contract_baseline.py` / `scripts/check_openapi_breaking.py` を追加し、CI required gate化。
+  - baseline `schemas/openapi_contract_baseline.json` と test `tests/test_openapi_breaking.py` を追加。
+- `T187` generated-client migration path (app):
+  - app `scripts/sync_openapi_contract.sh` / `scripts/generate_api_operation_catalog.py` を追加。
+  - `md_files/contracts/openapi_contract_baseline.json` を backend baseline と同期。
+  - `YamadaCoachApp/Core/Networking/Generated/APIOperationCatalog.generated.swift` を生成し、`BackendAPIContractClient.swift` で contract-first abstraction を導入。
+- `T188` model DSL for stateful testing:
+  - backend `tests/stateful_fuzz/stateful_transition_model_v1.json` を追加。
+  - `tests/stateful_fuzz/test_api_stateful_fuzz.py` を更新し、critical transitions をJSONモデルからロード。
+- `T189` pairwise matrix automation:
+  - backend `scripts/generate_pairwise_matrix.py` を追加。
+  - `tests/matrix/frontend_state_dimensions.json` と `tests/matrix/frontend_state_matrix.json` を管理対象化。
+  - `tests/test_pairwise_matrix.py` で coverage/drift を検証。
+- `T190` security coverage ledger:
+  - backend `md_files/security/api_security_coverage_owasp_2023.json` / `.md` を追加。
+  - `scripts/check_security_coverage_ledger.py` + `tests/test_security_coverage_ledger.py` でCI gate化。
+- `T191` merge queue readiness:
+  - app/backend workflow に `merge_group` trigger を追加し、PRと同一ゲートで merge queue 実行可能化。
+  - app/backend 両repoに `.github/required-checks.md` を追加し required checks SSOTを定義。
+- `T192` trace context end-to-end:
+  - backend `core/http_trace.py` + `app/main.py` middlewareで `traceparent`/`X-Trace-Id` を統合。
+  - backend `api/routes/events.py` / `services/events.py` へ trace_id 伝播を追加。
+  - app `YamadaCoachApp/Core/Networking/HTTPTraceContext.swift` + `APIClient.swift` で全リクエストに `traceparent` を付与。
+  - backend `tests/test_http_trace_context.py` と app `Tests/YamadaCoachAppTests/APIIntegrationTests.swift` にtrace検証を追加。
+
+### 26.2 Stage C outcome
+- manual UI確認だけに依存せず、contract/model/matrix/security/trace の自動ゲートで「frontend-backend整合」を継続検証する基盤を確立。
+- CIは `pull_request` と `merge_group` で同一基準を実行し、merge queue 経由でも品質劣化を防ぐ。
+- 2repoを organization-owned (`harvard-chan-school`) へ移管し、`main-merge-queue-required-checks` ruleset（`REQUIRED_STATUS_CHECKS` + `PULL_REQUEST` + `MERGE_QUEUE`）を適用済み。
+
+### 26.3 References (official / standards)
+- OpenAPI Initiative, OpenAPI Specification: https://github.com/OAI/OpenAPI-Specification
+- GitHub Docs, merge queue + merge_group event: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue
+- W3C Recommendation, Trace Context: https://www.w3.org/TR/trace-context/
+- OWASP API Security Top 10 (2023): https://owasp.org/API-Security/editions/2023/en/0x00-header/
+- NIST SP 800-142 (Combinatorial Testing): https://csrc.nist.gov/pubs/sp/800/142/final
+
+### 26.4 Re-validation (this session)
+- app: `xcodegen generate` / `make format` / `make lint` / `./scripts/build.sh test` success (exit 0)。
+- backend: `./.venv/bin/ruff format --check .` / `./.venv/bin/ruff check .` success。
+- backend: `./.venv/bin/python -m pytest -q` success (`700 passed, 3 skipped`)。
+
+## 27) Reliability & Verification Baseline Sync (2026-02-20)
+
+### 27.1 Scope
+- UI/UX SSOT本文の機能要件は変更せず、検証基盤（frontend-backend整合確認）の運用安定化を反映。
+
+### 27.2 Baseline updates
+- iOS snapshot baseline drift（3ケース）を更新し、UI回帰検証を再安定化。
+- iOS UI E2E smoke（tabs/onboarding/settings）を `fullstack-verify` に組み込み、同一ゲートで継続検証。
+- live integration の skip偽陽性を防ぐため、test config伝播を強化（simulator defaults + SIMCTL_CHILD）。
+- required checks に `device-readiness` を含め、PR と merge queue の同一ゲートを強制。
+- `device-readiness` は reusable `fullstack_verify_device.yml` 呼び出しへ移行し、PR/merge_group 対象SHAで実機E2Eを直接実行（main鮮度判定の代理運用を廃止）。
+- 実機オンラインE2E runbook を追加: `md_files/runbooks/device_online_e2e_runbook_v1_2026-02-20.md`
+
+### 27.3 Verification snapshot (2026-02-20)
+- app: `./scripts/build.sh test` success
+- app: `./scripts/fullstack-verify.sh` success
+- backend: `./.venv/bin/pytest -q` success (`702 passed, 3 skipped`)
+
+### 27.4 Note
+- 本節は検証基盤の同期記録であり、UXフロー/画面仕様/行動設計の機能定義自体は v3.0 を維持する。
+
+## 28) Verification Architecture Governance Sync (2026-02-20)
+
+### 28.1 Documentation strategy
+- UI/UX SSOT本文は機能仕様に集中し、検証基盤の詳細は専用設計書に分離する。
+- 本章は要約と参照のみを保持する。
+
+### 28.2 Detailed design reference
+- app: `md_files/plans/simulator_agentic_verification_architecture_v1_2026-02-20.md`
+- backend: `md_files/plans/simulator_agentic_verification_architecture_v1_2026-02-20.md`
+
+### 28.3 Enforcement summary
+- blocking gate: deterministic tests（unit/integration/snapshot/ui/fullstack）
+- acceleration layer: Codex-driven simulator exploration + auto triage
+- coverage strategy: pairwise/t-way matrix + critical transition mandatory coverage
+- operation policy: PR/MQ 同一 required checks + artifacts mandatory
+
+## 29) Simulator Agentic Verification Implementation Snapshot (2026-02-20)
+
+### 29.1 Phase 1 (Deterministic hardening)
+- UI pairwise matrix と drift check を実装:
+  - `Tests/matrix/ui_state_dimensions.json`
+  - `Tests/matrix/ui_state_matrix.json`
+  - `scripts/generate_ui_pairwise_matrix.py`
+- XCUITest matrix runner を実装:
+  - `scripts/ui-matrix-verify.sh`
+  - `Tests/YamadaCoachAppUITests/YamadaCoachAppUITests.swift`（scenario env 駆動）
+- fullstack gate 統合:
+  - `scripts/fullstack-verify.sh` で matrix lane を実行可能化
+  - `FULLSTACK_UI_MATRIX*` flags を追加
+- snapshot baseline runbook を明文化:
+  - `md_files/runbooks/snapshot_baseline_runbook_v1_2026-02-20.md`
+
+### 29.2 Phase 2 (Agentic exploration)
+- Simulator探索 runner:
+  - `scripts/agentic-ui-explore.sh`
+  - `Tests/matrix/agentic_ui_scenarios_v1.json`
+- anomaly report 標準化:
+  - `md_files/schemas/agentic_anomaly_report.schema.json`
+  - `scripts/validate_agentic_anomaly_report.py`
+- seed/replay artifacts:
+  - selected scenarios / replay env/script / screenshots / logs を出力
+
+### 29.3 Phase 3 (Closed-loop repair scaffold)
+- `scripts/agentic-repair-loop.sh` を追加:
+  - 失敗runから minimal repro test stub を生成
+  - repro command / repair report / PR draft を自動生成
+  - optional fix commandで failing rerun + regression rerun を自動化
+
+### 29.4 CI policy
+- `.github/workflows/fullstack_verify_deep.yml`:
+  - deep/nightlyで UI matrix lane を有効化
+  - `agentic-exploration` を non-blocking lane として導入
+- blocking quality gate は引き続き deterministic lanes（required checks）で判定する。
+
+## 30) PDCA Verification Consistency Sync (2026-02-20)
+
+### 30.1 Scope
+- 本節は UI/UX機能定義を変更せず、v3.0 KPI運用の欠落修正（指標欠損/参照欠損）を同期記録する。
+
+### 30.2 Backend pipeline updates
+- `scripts/score_voice.py` を追加し、required voice metrics を算出:
+  - `voice_input_adoption_rate`
+  - `voice_stt_accuracy`
+  - `voice_clarification_trigger_rate`
+- `scripts/run_pdca_pipeline.py` の `scores` ステップへ `scores_voice` を統合。
+- preview生成系で refs 前提データを補完:
+  - `scripts/generate_ui_scenarios.py`
+  - `scripts/simulate_user_timeline.py`
+  - 補完対象: `context.date_local`, `normalized_event.timestamp_local`, `signals`
+
+### 30.3 Re-validation snapshot
+- `required metrics missing: 0`
+- `missing_signal_refs: 0`
+- backend: `./.venv/bin/python -m pytest -q` -> `704 passed, 3 skipped`
+- app: `make fullstack-verify-fast` -> success
+
+### 30.4 Note
+- この同期は「仕様達成度の測定品質」の是正であり、画面要件・体験要件そのものは v3.0 のまま維持する。
+
+## 31) Home Cache Status Transparency Sync (2026-02-20)
+
+### 31.1 Scope
+- Home上部の stale/update 表示を、frontend local cache 判定だけでなく backend `state_meta.cache` と整合する形へ同期する。
+
+### 31.2 Delivered (frontend)
+- `HomeState.CacheInfo` に以下を追加:
+  - `cachedAt`
+  - `refreshReason`
+  - `refreshMode`
+  - `retryAfterMs`
+- `HomeViewModel` の表示判定を統合:
+  - `shouldShowUpdatingIndicator`
+  - `shouldShowUpdateFailedIndicator`
+  - `shouldShowSavedDataIndicator`
+- `refresh_reason` 分岐:
+  - `refresh_failed` は warning 表示
+  - `onboarding_incomplete` は warning 非表示（仕様上の意図された fallback のため）
+- `stale_revalidate` / `generating` 時は `retry_after_ms` ベースで follow-up refresh（最大3回）を実行。
+
+### 31.3 Verification snapshot
+- app unit: `xcodebuild ... -only-testing:YamadaCoachAppTests/HomeViewModelTests` pass（22 tests）
+- app integration: `make fullstack-verify-fast` success
+- backend regression: `./.venv/bin/python -m pytest -q` -> `704 passed, 3 skipped`
+
+### 31.4 Note
+- 本節は stale/update 状態の可観測性向上であり、体験設計そのもの（Focus Card/Bookend/JITAI）の仕様変更は含まない。
+
+## 32) Phase 1 SSOT Gap Closure Snapshot (2026-02-20)
+
+### 32.1 Scope
+- 実機/自動検証レビューで残っていた Phase 1 scope の差分を収束:
+  - `§15.1 Parasocial Relatedness`（継続文脈シグナル）
+  - `§19 Coach Memory 3-Stage Design`（UIセクション分離）
+  - verification script の parse 安定化
+
+### 32.2 Delivered
+- Chat continuity signal:
+  - chat履歴から `Last time you mentioned "..."` を生成し、メッセージ一覧上部へ表示。
+  - 実装: `ChatViewModel` (`continuitySignal`, `buildContinuitySignal`), `ChatView`, `ContinuitySignalView`。
+- Coach Memory 3-stage:
+  - `expires_at` を decode し、短期記憶を `Recent Context`、長期記憶を `What I Know About You` に分離。
+  - `Session Memory` は透明性説明として明示（内部利用であることをUI説明）。
+  - 実装: `JourneyModels.CoachMemoryItem`, `CoachMemoryViewModel`, `CoachMemoryView`。
+- Verification stability:
+  - `scripts/fullstack-verify.sh` destination 検出部の shell parse 崩れを修正し、lint/CIでの false-fail を解消。
+
+### 32.3 Verification snapshot
+- app:
+  - `./scripts/lint.sh` -> pass
+  - `./scripts/build.sh test` -> pass（snapshot含む）
+- backend:
+  - `./.venv/bin/ruff check .` -> pass
+  - `./.venv/bin/ruff format --check .` -> pass
+  - `./.venv/bin/python -m pytest -q` -> `704 passed, 3 skipped`
+
+### 32.4 Note
+- 本節は Phase 1 SSOT 既存要件への収束記録であり、Phase 2/3 機能拡張（TTS 等）の追加スコープ変更ではない。
+
+### 32.5 Fullstack gate stability closure
+- `YAMADA_LIVE_INCLUDE_MEAL_ANALYSIS=0` で実行する live read lane では Meal Analysis endpoint を呼び出さないよう修正し、backend-only 実行時の false-red（404）を除去。
+- UI smoke lane は、simulator の既知 transient launcher failure（`xctrunner` not found など）を検出した場合のみ 1 回再試行する。
+- 再試行前に simulator reboot を行い、永続失敗はそのまま fail させる（エラー隠蔽しない）。
+
+## 33) Phase 1 Contract Alignment Sync (2026-02-21)
+
+### 33.1 Scope
+- 本節は v3.0 の機能要件を変更せず、Phase 1実装で発生した frontend-backend contract drift と検証ゲート差分を同期記録する。
+
+### 33.2 Contract closure (`active_habits`)
+- `/state/home.active_habits` を v3契約に再整合:
+  - `implementation_intention`
+  - `lifecycle_status`
+  - `progress.completed_today`
+- frontend は backward compatible resolver で表示/操作判定を統一し、旧shape混在時の誤判定を防止。
+- backend は `tests/test_uiux_state.py` で shape + bool contract を回帰固定。
+
+### 33.3 Verification gate parity
+- app fullstack lanes（simulator/device）の backend contract対象を単一 manifest 化:
+  - `scripts/fullstack_backend_contract_tests.txt`
+- 両laneで以下を共通実行:
+  - `scripts/phase1_smoke.py`
+  - manifest記載 contract tests
+- `fullstack-verify-device.sh` は複数端末時に deterministic auto-pick + `DEVICE_TARGET_UDID` pin hint を出力し、再現性を確保。
+
+### 33.4 Re-validation snapshot
+- app: `FULLSTACK_STATEFUL=0 ./scripts/fullstack-verify.sh` success
+  - backend contract `39 passed`
+  - iOS fault profiles `4 passed`
+  - iOS live integration `2 passed`
+  - iOS UI smoke `5 passed`
+- app lint/shell gate:
+  - `./scripts/lint.sh` pass
+  - `bash -n scripts/fullstack-verify.sh scripts/fullstack-verify-device.sh` pass
+  - `shellcheck -S warning scripts/fullstack-verify.sh scripts/fullstack-verify-device.sh` pass
+- backend:
+  - `./.venv/bin/python scripts/phase1_smoke.py` pass
+  - `./.venv/bin/python -m pytest -q tests/test_uiux_state.py` pass
+
+### 33.5 Note
+- 本同期は Phase 1 SSOT達成状態の安定化記録であり、Phase 2/3 の新機能追加を意味しない。

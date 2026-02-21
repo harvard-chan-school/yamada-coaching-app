@@ -1,0 +1,242 @@
+{
+  "case_count": 23,
+  "cases": [
+    {
+      "case_id": "ui_matrix_001",
+      "dynamic_type": "UICTContentSizeCategoryM",
+      "expected_surface": "coach",
+      "locale": "en_US",
+      "mock_variant": "celebration",
+      "screen": "coach",
+      "timezone": "UTC"
+    },
+    {
+      "case_id": "ui_matrix_002",
+      "dynamic_type": "UICTContentSizeCategoryM",
+      "expected_surface": "home",
+      "locale": "en_US",
+      "mock_variant": "celebration",
+      "screen": "home",
+      "timezone": "UTC"
+    },
+    {
+      "case_id": "ui_matrix_003",
+      "dynamic_type": "UICTContentSizeCategoryM",
+      "expected_surface": "journey",
+      "locale": "en_US",
+      "mock_variant": "celebration",
+      "screen": "journey",
+      "timezone": "UTC"
+    },
+    {
+      "case_id": "ui_matrix_004",
+      "dynamic_type": "UICTContentSizeCategoryM",
+      "expected_surface": "onboarding",
+      "locale": "en_US",
+      "mock_variant": "celebration",
+      "screen": "onboarding",
+      "timezone": "UTC"
+    },
+    {
+      "case_id": "ui_matrix_005",
+      "dynamic_type": "UICTContentSizeCategoryM",
+      "expected_surface": "coach",
+      "locale": "en_US",
+      "mock_variant": "default",
+      "screen": "coach",
+      "timezone": "UTC"
+    },
+    {
+      "case_id": "ui_matrix_006",
+      "dynamic_type": "UICTContentSizeCategoryM",
+      "expected_surface": "home",
+      "locale": "en_US",
+      "mock_variant": "default",
+      "screen": "home",
+      "timezone": "UTC"
+    },
+    {
+      "case_id": "ui_matrix_007",
+      "dynamic_type": "UICTContentSizeCategoryM",
+      "expected_surface": "journey",
+      "locale": "en_US",
+      "mock_variant": "default",
+      "screen": "journey",
+      "timezone": "Asia/Tokyo"
+    },
+    {
+      "case_id": "ui_matrix_008",
+      "dynamic_type": "UICTContentSizeCategoryM",
+      "expected_surface": "log",
+      "locale": "en_US",
+      "mock_variant": "default",
+      "screen": "log",
+      "timezone": "UTC"
+    },
+    {
+      "case_id": "ui_matrix_009",
+      "dynamic_type": "UICTContentSizeCategoryM",
+      "expected_surface": "home",
+      "locale": "en_US",
+      "mock_variant": "evening",
+      "screen": "home",
+      "timezone": "UTC"
+    },
+    {
+      "case_id": "ui_matrix_010",
+      "dynamic_type": "UICTContentSizeCategoryM",
+      "expected_surface": "journey",
+      "locale": "en_US",
+      "mock_variant": "evening",
+      "screen": "journey",
+      "timezone": "UTC"
+    },
+    {
+      "case_id": "ui_matrix_011",
+      "dynamic_type": "UICTContentSizeCategoryM",
+      "expected_surface": "log",
+      "locale": "en_US",
+      "mock_variant": "evening",
+      "screen": "log",
+      "timezone": "UTC"
+    },
+    {
+      "case_id": "ui_matrix_012",
+      "dynamic_type": "UICTContentSizeCategoryM",
+      "expected_surface": "onboarding",
+      "locale": "en_US",
+      "mock_variant": "evening",
+      "screen": "onboarding",
+      "timezone": "UTC"
+    },
+    {
+      "case_id": "ui_matrix_013",
+      "dynamic_type": "UICTContentSizeCategoryM",
+      "expected_surface": "coach",
+      "locale": "en_US",
+      "mock_variant": "onboarding",
+      "screen": "coach",
+      "timezone": "UTC"
+    },
+    {
+      "case_id": "ui_matrix_014",
+      "dynamic_type": "UICTContentSizeCategoryM",
+      "expected_surface": "home",
+      "locale": "en_US",
+      "mock_variant": "onboarding",
+      "screen": "home",
+      "timezone": "UTC"
+    },
+    {
+      "case_id": "ui_matrix_015",
+      "dynamic_type": "UICTContentSizeCategoryM",
+      "expected_surface": "log",
+      "locale": "en_US",
+      "mock_variant": "onboarding",
+      "screen": "log",
+      "timezone": "UTC"
+    },
+    {
+      "case_id": "ui_matrix_016",
+      "dynamic_type": "UICTContentSizeCategoryM",
+      "expected_surface": "onboarding",
+      "locale": "en_US",
+      "mock_variant": "onboarding",
+      "screen": "onboarding",
+      "timezone": "Asia/Tokyo"
+    },
+    {
+      "case_id": "ui_matrix_017",
+      "dynamic_type": "UICTContentSizeCategoryM",
+      "expected_surface": "log",
+      "locale": "ja_JP",
+      "mock_variant": "celebration",
+      "screen": "log",
+      "timezone": "Asia/Tokyo"
+    },
+    {
+      "case_id": "ui_matrix_018",
+      "dynamic_type": "UICTContentSizeCategoryM",
+      "expected_surface": "coach",
+      "locale": "ja_JP",
+      "mock_variant": "evening",
+      "screen": "coach",
+      "timezone": "UTC"
+    },
+    {
+      "case_id": "ui_matrix_019",
+      "dynamic_type": "UICTContentSizeCategoryXXXL",
+      "expected_surface": "log",
+      "locale": "en_US",
+      "mock_variant": "celebration",
+      "screen": "log",
+      "timezone": "UTC"
+    },
+    {
+      "case_id": "ui_matrix_020",
+      "dynamic_type": "UICTContentSizeCategoryXXXL",
+      "expected_surface": "coach",
+      "locale": "en_US",
+      "mock_variant": "evening",
+      "screen": "coach",
+      "timezone": "Asia/Tokyo"
+    },
+    {
+      "case_id": "ui_matrix_021",
+      "dynamic_type": "UICTContentSizeCategoryXXXL",
+      "expected_surface": "home",
+      "locale": "ja_JP",
+      "mock_variant": "default",
+      "screen": "home",
+      "timezone": "Asia/Tokyo"
+    },
+    {
+      "case_id": "ui_matrix_022",
+      "dynamic_type": "UICTContentSizeCategoryXXXL",
+      "expected_surface": "onboarding",
+      "locale": "ja_JP",
+      "mock_variant": "default",
+      "screen": "onboarding",
+      "timezone": "UTC"
+    },
+    {
+      "case_id": "ui_matrix_023",
+      "dynamic_type": "UICTContentSizeCategoryXXXL",
+      "expected_surface": "journey",
+      "locale": "ja_JP",
+      "mock_variant": "onboarding",
+      "screen": "journey",
+      "timezone": "UTC"
+    }
+  ],
+  "factor_count": 5,
+  "factors": {
+    "dynamic_type": [
+      "UICTContentSizeCategoryM",
+      "UICTContentSizeCategoryXXXL"
+    ],
+    "locale": [
+      "en_US",
+      "ja_JP"
+    ],
+    "mock_variant": [
+      "default",
+      "celebration",
+      "evening",
+      "onboarding"
+    ],
+    "screen": [
+      "home",
+      "log",
+      "coach",
+      "journey",
+      "onboarding"
+    ],
+    "timezone": [
+      "UTC",
+      "Asia/Tokyo"
+    ]
+  },
+  "matrix_version": "ui_pairwise_matrix_v1",
+  "pairwise_coverage_ratio": 1.0
+}

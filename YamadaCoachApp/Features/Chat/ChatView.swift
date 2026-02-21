@@ -1,158 +1,202 @@
+import PhotosUI
 import SwiftUI
 
 /// AI Coach chat screen — message bubbles, typing indicator, quick replies, evidence cards.
 struct ChatView: View {
-    @Environment(AppState.self) private var appState
-    @State private var viewModel = ChatViewModel()
+  @Environment(AppState.self) private var appState
+  @State private var viewModel = ChatViewModel()
+  @State private var showPhotoAttachment = false
+  @State private var showVoiceInput = false
+  @State private var voiceViewModel = VoiceInputViewModel()
+  @State private var scienceLibrarySourceId: String?
+  @State private var showScienceLibrary = false
+  @State private var selectedPhotoItem: PhotosPickerItem?
+  @State private var evidenceCardOpenTime: Date?
 
-    var body: some View {
-        VStack(spacing: 0) {
-            // Safety disclaimer at top
-            SafetyDisclaimerView(safety: viewModel.lastSafety)
+  private var isVoiceInputEnabled: Bool {
+    appState.voiceDataSettings.voiceDataEnabled
+  }
 
-            Divider()
+  var body: some View {
+    VStack(spacing: 0) {
+      // Safety disclaimer at top
+      SafetyDisclaimerView(safety: viewModel.lastSafety)
 
-            // Message list
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(spacing: 8) {
-                        ForEach(viewModel.messages) { message in
-                            MessageBubble(
-                                message: message,
-                                onEvidenceTap: { source in
-                                    viewModel.selectedEvidence = source
-                                }
-                            )
-                            .id(message.id)
-                        }
+      Divider()
 
-                        // Typing indicator
-                        if viewModel.isCoachTyping {
-                            TypingIndicatorView()
-                                .id("typing")
-                                .transition(.opacity)
-                        }
-                    }
-                    .padding()
-                }
-                .onChange(of: viewModel.messages.count) {
-                    withAnimation {
-                        scrollToBottom(proxy: proxy)
-                    }
-                }
-                .onChange(of: viewModel.isCoachTyping) {
-                    withAnimation {
-                        if viewModel.isCoachTyping {
-                            proxy.scrollTo("typing", anchor: .bottom)
-                        }
-                    }
-                }
+      if let continuitySignal = viewModel.continuitySignal {
+        ContinuitySignalView(text: continuitySignal)
+          .padding(.horizontal)
+          .padding(.top, 8)
+      }
+
+      // Message list
+      ScrollViewReader { proxy in
+        ScrollView {
+          LazyVStack(spacing: 8) {
+            ForEach(viewModel.messages) { message in
+              MessageBubble(
+                message: message,
+                onEvidenceTap: { source in
+                  viewModel.selectedEvidence = source
+                },
+                onFeedback: { rating in
+                  viewModel.submitFeedback(
+                    messageId: message.messageId,
+                    rating: rating,
+                    appState: appState
+                  )
+                },
+                feedbackGiven: viewModel.feedbackGivenMessageIds.contains(message.messageId)
+              )
+              .id(message.id)
             }
 
-            // Quick replies
-            if let replies = viewModel.quickReplies, !replies.isEmpty {
-                QuickRepliesView(replies: replies) { reply in
-                    viewModel.sendQuickReply(reply, appState: appState)
-                }
-                .padding(.vertical, 4)
+            // Typing indicator
+            if viewModel.isCoachTyping {
+              TypingIndicatorView()
+                .id("typing")
+                .transition(.opacity)
             }
-
-            Divider()
-
-            // Input bar
-            ChatInputBar(
-                text: $viewModel.inputText,
-                isDisabled: viewModel.isCoachTyping,
-                onSend: { viewModel.sendMessage(appState: appState) }
-            )
+          }
+          .padding()
         }
-        .navigationTitle("Coach")
-        .sheet(item: $viewModel.selectedEvidence) { source in
-            EvidenceCardView(source: source) {
-                viewModel.selectedEvidence = nil
+        .onChange(of: viewModel.messages.count) {
+          withAnimation {
+            scrollToBottom(proxy: proxy)
+          }
+        }
+        .onChange(of: viewModel.isCoachTyping) {
+          withAnimation {
+            if viewModel.isCoachTyping {
+              proxy.scrollTo("typing", anchor: .bottom)
             }
-            .presentationDetents([.medium])
+          }
         }
-        .task {
-            await viewModel.loadInitial(appState: appState)
+      }
+
+      // Quick replies
+      if let replies = viewModel.quickReplies, !replies.isEmpty {
+        QuickRepliesView(replies: replies) { reply in
+          viewModel.sendQuickReply(reply, appState: appState)
         }
-    }
+        .padding(.vertical, 4)
+      }
 
-    private func scrollToBottom(proxy: ScrollViewProxy) {
-        if let last = viewModel.messages.last {
-            proxy.scrollTo(last.id, anchor: .bottom)
-        }
-    }
-}
+      Divider()
 
-// MARK: - Chat Input Bar
-
-private struct ChatInputBar: View {
-    @Binding var text: String
-    let isDisabled: Bool
-    let onSend: () -> Void
-
-    var body: some View {
-        HStack(spacing: 12) {
-            TextField("Message your coach...", text: $text)
-                .textFieldStyle(.roundedBorder)
-                .submitLabel(.send)
-                .onSubmit { if !isDisabled { onSend() } }
-
-            Button {
-                onSend()
-            } label: {
-                Image(systemName: "arrow.up.circle.fill")
-                    .font(.title2)
-            }
-            .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty || isDisabled)
-            .frame(minWidth: YamadaTheme.minTouchTarget, minHeight: YamadaTheme.minTouchTarget)
-        }
-        .padding()
-    }
-}
-
-// MARK: - Message Bubble
-
-private struct MessageBubble: View {
-    let message: ChatHistoryMessage
-    let onEvidenceTap: (EvidenceSource) -> Void
-
-    private var isUser: Bool { message.role == "user" }
-
-    var body: some View {
+      // Photo attachment preview (§5A)
+      if viewModel.pendingPhotoData != nil {
         HStack {
-            if isUser { Spacer(minLength: 60) }
-
-            VStack(alignment: isUser ? .trailing : .leading, spacing: 4) {
-                Text(message.content)
-                    .padding(12)
-                    .background(isUser ? Color.accentColor : Color(.systemGray5))
-                    .foregroundStyle(isUser ? .white : .primary)
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
-
-                // Authority hint for coach messages (Layer 1)
-                if !isUser, let exposureId = message.exposureId, !exposureId.isEmpty {
-                    Button {
-                        let mockSource = EvidenceSource(
-                            sourceId: exposureId,
-                            institution: nil,
-                            institutionShort: nil,
-                            claimSummary: nil,
-                            evidenceLevel: nil,
-                            sourceUrl: nil
-                        )
-                        onEvidenceTap(mockSource)
-                        HapticManager.evidenceTap()
-                    } label: {
-                        Text("Based on research")
-                            .font(.caption2)
-                            .foregroundStyle(.tertiary)
-                    }
-                }
-            }
-
-            if !isUser { Spacer(minLength: 60) }
+          Image(systemName: "photo.fill")
+            .foregroundStyle(.tint)
+          Text("Photo attached")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+          Spacer()
+          Button {
+            viewModel.removePhotoAttachment()
+          } label: {
+            Image(systemName: "xmark.circle.fill")
+              .foregroundStyle(.secondary)
+          }
+          .accessibilityLabel("Remove photo")
         }
+        .padding(.horizontal)
+        .padding(.vertical, 6)
+        .background(.regularMaterial)
+      }
+
+      // Input bar (§5A: text + voice + photo)
+      ChatInputBar(
+        text: $viewModel.inputText,
+        hasPhotoAttachment: viewModel.pendingPhotoData != nil,
+        isDisabled: viewModel.isCoachTyping,
+        onSend: { viewModel.sendMessage(appState: appState) },
+        onVoiceTap: isVoiceInputEnabled
+          ? {
+            showVoiceInput = true
+          } : nil,
+        onPhotoTap: {
+          showPhotoAttachment = true
+        }
+      )
     }
+    .accessibilityIdentifier("screen.chat")
+    .navigationTitle("Coach")
+    .sheet(item: $viewModel.selectedEvidence) { source in
+      EvidenceCardView(source: source) {
+        // Log duration on dismiss (§10D.4)
+        if let openTime = evidenceCardOpenTime {
+          let durationMs = Int(Date().timeIntervalSince(openTime) * 1000)
+          appState.eventLogger.logEvidenceCardViewed(
+            sourceId: source.sourceId,
+            durationMs: durationMs,
+            userId: appState.apiConfiguration.userId
+          )
+        }
+        evidenceCardOpenTime = nil
+        viewModel.selectedEvidence = nil
+      } onExploreMore: { sourceId in
+        evidenceCardOpenTime = nil
+        viewModel.selectedEvidence = nil
+        scienceLibrarySourceId = sourceId
+        showScienceLibrary = true
+      }
+      .presentationDetents([.medium])
+      .onAppear {
+        // Log evidence card open (§10D.4) + start timing
+        evidenceCardOpenTime = Date()
+        appState.eventLogger.logEvidenceCardOpen(
+          sourceId: source.sourceId,
+          userId: appState.apiConfiguration.userId
+        )
+      }
+    }
+    .sheet(isPresented: $showScienceLibrary) {
+      NavigationStack {
+        ScienceLibraryView(initialSourceId: scienceLibrarySourceId)
+          .environment(appState)
+      }
+    }
+    .sheet(isPresented: $showVoiceInput) {
+      ChatVoiceInputSheet(voiceViewModel: voiceViewModel) { transcribedText in
+        viewModel.inputText = transcribedText
+        showVoiceInput = false
+      } onCancel: {
+        showVoiceInput = false
+      }
+      .presentationDetents([.medium])
+    }
+    .photosPicker(
+      isPresented: $showPhotoAttachment, selection: $selectedPhotoItem, matching: .images
+    )
+    .onChange(of: selectedPhotoItem) {
+      guard let item = selectedPhotoItem else { return }
+      Task {
+        if let data = try? await item.loadTransferable(type: Data.self) {
+          viewModel.attachPhoto(data: data)
+        }
+        selectedPhotoItem = nil
+      }
+    }
+    .onChange(of: appState.voiceDataSettings.voiceDataEnabled) { _, enabled in
+      if !enabled {
+        showVoiceInput = false
+        voiceViewModel.reset()
+      }
+    }
+    .task {
+      await viewModel.loadInitial(appState: appState)
+    }
+    .onAppear {
+      appState.eventLogger.logScreenView("chat", userId: appState.apiConfiguration.userId)
+    }
+  }
+
+  private func scrollToBottom(proxy: ScrollViewProxy) {
+    if let last = viewModel.messages.last {
+      proxy.scrollTo(last.id, anchor: .bottom)
+    }
+  }
 }
