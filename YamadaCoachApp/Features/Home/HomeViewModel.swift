@@ -307,7 +307,7 @@ final class HomeViewModel {
 
   private func updateWidgetData(from state: HomeState) {
     let habits = state.activeHabits ?? []
-    let completed = habits.filter { $0.completedToday == true }.count
+    let completed = habits.filter { $0.resolvedCompletedToday }.count
     let focusText =
       state.todayFocusCard?.content?["text"]?.stringValue
       ?? "Log one meal to keep momentum."

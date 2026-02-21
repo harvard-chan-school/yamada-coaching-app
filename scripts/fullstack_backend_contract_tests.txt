@@ -1,0 +1,21 @@
+# Backend contract suite used by app fullstack verification lanes.
+# Keep this list stable across simulator (`fullstack-verify.sh`) and
+# device (`fullstack-verify-device.sh`) flows to enforce the same gate.
+
+tests/test_frontend_openapi_contract.py
+tests/test_openapi_breaking.py
+tests/test_pairwise_matrix.py
+tests/test_security_coverage_ledger.py
+tests/test_migration_compatibility.py
+tests/test_account_profile.py
+tests/test_account_voice_settings.py
+tests/test_chat_routes.py
+tests/test_state_page.py
+tests/test_memory_routes.py
+tests/test_nutrition_confirm.py
+tests/test_nutrition_recognize.py
+tests/test_feedback_route.py
+tests/test_push_routes.py
+tests/test_live_activity_routes.py
+tests/test_onboarding_routes.py
+tests/test_widget_route.py

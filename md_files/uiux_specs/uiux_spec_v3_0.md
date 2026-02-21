@@ -2524,3 +2524,41 @@ backend `tests/stateful_fuzz/test_api_stateful_fuzz.py` を v2 に拡張し、�
 - `YAMADA_LIVE_INCLUDE_MEAL_ANALYSIS=0` で実行する live read lane では Meal Analysis endpoint を呼び出さないよう修正し、backend-only 実行時の false-red（404）を除去。
 - UI smoke lane は、simulator の既知 transient launcher failure（`xctrunner` not found など）を検出した場合のみ 1 回再試行する。
 - 再試行前に simulator reboot を行い、永続失敗はそのまま fail させる（エラー隠蔽しない）。
+
+## 33) Phase 1 Contract Alignment Sync (2026-02-21)
+
+### 33.1 Scope
+- 本節は v3.0 の機能要件を変更せず、Phase 1実装で発生した frontend-backend contract drift と検証ゲート差分を同期記録する。
+
+### 33.2 Contract closure (`active_habits`)
+- `/state/home.active_habits` を v3契約に再整合:
+  - `implementation_intention`
+  - `lifecycle_status`
+  - `progress.completed_today`
+- frontend は backward compatible resolver で表示/操作判定を統一し、旧shape混在時の誤判定を防止。
+- backend は `tests/test_uiux_state.py` で shape + bool contract を回帰固定。
+
+### 33.3 Verification gate parity
+- app fullstack lanes（simulator/device）の backend contract対象を単一 manifest 化:
+  - `scripts/fullstack_backend_contract_tests.txt`
+- 両laneで以下を共通実行:
+  - `scripts/phase1_smoke.py`
+  - manifest記載 contract tests
+- `fullstack-verify-device.sh` は複数端末時に deterministic auto-pick + `DEVICE_TARGET_UDID` pin hint を出力し、再現性を確保。
+
+### 33.4 Re-validation snapshot
+- app: `FULLSTACK_STATEFUL=0 ./scripts/fullstack-verify.sh` success
+  - backend contract `39 passed`
+  - iOS fault profiles `4 passed`
+  - iOS live integration `2 passed`
+  - iOS UI smoke `5 passed`
+- app lint/shell gate:
+  - `./scripts/lint.sh` pass
+  - `bash -n scripts/fullstack-verify.sh scripts/fullstack-verify-device.sh` pass
+  - `shellcheck -S warning scripts/fullstack-verify.sh scripts/fullstack-verify-device.sh` pass
+- backend:
+  - `./.venv/bin/python scripts/phase1_smoke.py` pass
+  - `./.venv/bin/python -m pytest -q tests/test_uiux_state.py` pass
+
+### 33.5 Note
+- 本同期は Phase 1 SSOT達成状態の安定化記録であり、Phase 2/3 の新機能追加を意味しない。

@@ -56,6 +56,7 @@ struct APIConfiguration: Sendable {
     let env = ProcessInfo.processInfo.environment["YAMADA_DEV_HOST"]?
       .trimmingCharacters(in: .whitespacesAndNewlines)
     if let env, !env.isEmpty {
+      UserDefaults.standard.set(env, forKey: "dev_api_host")
       return env
     }
 

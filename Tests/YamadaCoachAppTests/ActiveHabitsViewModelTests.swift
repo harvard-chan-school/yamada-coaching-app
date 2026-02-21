@@ -99,9 +99,10 @@ final class ActiveHabitsViewModelTests: XCTestCase {
     let updated = habit.withCompletedToday(true)
     XCTAssertEqual(updated.habitId, "H1")
     XCTAssertEqual(updated.completedToday, true)
+    XCTAssertEqual(updated.progress?.completedToday, true)
     XCTAssertEqual(updated.title, habit.title)
     XCTAssertEqual(updated.description, habit.description)
-    XCTAssertEqual(updated.status, habit.status)
+    XCTAssertEqual(updated.lifecycleStatus, habit.lifecycleStatus)
   }
 
   func testWithCompletedTodayToggleBack() {
@@ -115,11 +116,23 @@ final class ActiveHabitsViewModelTests: XCTestCase {
   private func makeHabit(id: String, completed: Bool, title: String = "Test Habit") -> ActiveHabit {
     ActiveHabit(
       habitId: id,
-      title: title,
-      description: "Test description",
-      status: "active",
-      completedToday: completed,
-      progress: HabitProgress(current: 3, target: 7)
+      title: nil,
+      description: title,
+      status: nil,
+      completedToday: nil,
+      implementationIntention: HabitImplementationIntention(
+        when: "After breakfast",
+        what: title,
+        whereField: "Kitchen"
+      ),
+      lifecycleStatus: "active",
+      progress: HabitProgress(
+        current: nil,
+        target: nil,
+        completedToday: completed,
+        streakDays: 3,
+        consistencyRate7d: 0.7
+      )
     )
   }
 

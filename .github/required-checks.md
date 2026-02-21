@@ -9,6 +9,7 @@ This repository is expected to use branch protection + merge queue with these ch
 `fullstack-verify-nightly` is a monitoring lane and should stay optional.
 `device-readiness` runs the physical-device lane against the same PR/merge-group SHA via reusable workflow (`fullstack_verify_device.yml`), so no stale-main proxy is used.
 `fullstack-verify-device` remains available as `schedule`/`workflow_dispatch` for standalone monitoring.
+`fullstack-verify-fast` と `device-readiness` は共通の backend contract manifest（`scripts/fullstack_backend_contract_tests.txt`）+ `scripts/phase1_smoke.py` を使い、同一ゲートを維持する。
 
 Apply command (GitHub settings automation):
 

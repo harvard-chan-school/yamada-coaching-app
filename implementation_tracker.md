@@ -972,3 +972,65 @@ python -m apps.freeform_usda_meal_analysis_api.main
   - fault profiles: 4 pass
   - live integration: 2 pass
   - UI smoke: 5 pass
+
+## 2026-02-21 Phase 1 stabilization follow-up（active_habits contract + fullstack gate parity）
+
+### Scope
+- Phase 1 SSOT の `active_habits` contract 実装ズレと、fullstack fast/device lane 間の backend contract 対象差分を根本収束。
+
+### Delivered
+- app contract compatibility:
+  - `ActiveHabitModels.swift` を追加し、`implementationIntention` / `lifecycleStatus` / `progress.completedToday` を v3準拠で扱う実装へ移行。
+  - resolver (`resolvedStatus`, `resolvedCompletedToday`) を導入し、`HomeView` / `ActiveHabitsViewModel` / `HomeViewModel` の判定を統一。
+  - `MealTimeSlotDetectionTests.swift` を追加し、MealTime dynamic判定の deterministic regression を固定化。
+- backend contract guard:
+  - `tests/test_uiux_state.py` に `active_habits` shape + bool contract test を追加。
+- gate parity:
+  - `scripts/fullstack_backend_contract_tests.txt` を追加。
+  - `scripts/fullstack-verify.sh` / `scripts/fullstack-verify-device.sh` で共通 manifest + `scripts/phase1_smoke.py` を実行する構成へ統一。
+  - `fullstack-verify-device.sh` は multi-device 環境で deterministic auto-pick + pin hint 表示に変更。
+- required checks docs:
+  - app/backend `.github/required-checks.md` を更新（phase1 smoke + manifest 同一ゲートを明記）。
+
+### Verification
+- app:
+  - `./scripts/lint.sh` -> pass
+  - `bash -n scripts/fullstack-verify.sh scripts/fullstack-verify-device.sh` -> pass
+  - `shellcheck -S warning scripts/fullstack-verify.sh scripts/fullstack-verify-device.sh` -> pass
+  - `FULLSTACK_STATEFUL=0 ./scripts/fullstack-verify.sh` -> success
+    - backend contract `39 passed`
+    - iOS fault `4 passed`
+    - iOS live `2 passed`
+    - iOS UI smoke `5 passed`
+- backend:
+  - `./.venv/bin/python scripts/phase1_smoke.py` -> pass
+  - `./.venv/bin/python -m pytest -q tests/test_uiux_state.py` -> pass
+
+### Outcome
+- `/state/home.active_habits` の frontend/backend contract drift を収束。
+- fast lane と device lane の backend contract gate を同一化し、PR/MQ運用での判定差分を排除。
+
+## 2026-02-21 Device online no-skip stabilization（host auto-detection root fix）
+
+### Scope
+- 実機E2E（`fullstack-verify-device.sh`）で、UI Automation有効時でも Live API が LAN経路不一致で失敗する問題を根本修正。
+
+### Delivered
+- `scripts/fullstack-verify-device.sh`:
+  - `detect_host_for_device` を改修し、active IPv4候補からホストを選択する方式へ変更。
+  - 優先度を `169.254.* (USB link-local)` → `en0` → private network に再設計。
+  - 手動 `YAMADA_BACKEND_HOST` 指定なしで、実機USB接続時に到達可能ホストを自動選択。
+
+### Verification
+- `shellcheck -S warning scripts/fullstack-verify-device.sh` -> pass
+- `XCODE_DEVICE_DESTINATION='platform=iOS,id=00008110-000610392121A01E' DEVICE_E2E_RUN_CONTRACT=0 DEVICE_E2E_ENFORCE_UI_AUTOMATION=1 DEVICE_E2E_PRIME_NOTIFICATION_PERMISSION=1 DEVICE_E2E_RUN_UI_SMOKE=1 ./scripts/fullstack-verify-device.sh` -> success
+  - priming `passed=1 skipped=0`
+  - UI smoke `passed=4 skipped=0`
+  - live API `passed=2 skipped=0`
+  - APNs/Live Activity `passed=1 skipped=0`
+- `XCODE_DEVICE_DESTINATION='platform=iOS,id=00008110-000610392121A01E' DEVICE_E2E_RUN_CONTRACT=1 DEVICE_E2E_ENFORCE_UI_AUTOMATION=1 DEVICE_E2E_PRIME_NOTIFICATION_PERMISSION=1 DEVICE_E2E_RUN_UI_SMOKE=1 ./scripts/fullstack-verify-device.sh` -> success
+  - backend contract `39 passed`
+  - priming `passed=1 skipped=0`
+  - UI smoke `passed=4 skipped=0`
+  - live API `passed=2 skipped=0`
+  - APNs/Live Activity `passed=1 skipped=0`

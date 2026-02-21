@@ -452,8 +452,8 @@ private struct ActiveHabitsSection: View {
           habit: habit,
           isCompleting: viewModel.isCompleting(habit.habitId),
           canSkip: viewModel.skipsRemaining > 0
-            && habit.completedToday != true
-            && habit.status != "skipped",
+            && !habit.resolvedCompletedToday
+            && habit.resolvedStatus != "skipped",
           onToggle: {
             Task {
               await viewModel.toggleHabitCompletion(
@@ -511,7 +511,8 @@ private struct HabitRow: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var checkScale: CGFloat = 1.0
 
-  private var isSkipped: Bool { habit.status == "skipped" }
+  private var isSkipped: Bool { habit.resolvedStatus == "skipped" }
+  private var isCompleted: Bool { habit.resolvedCompletedToday }
 
   var body: some View {
     HStack {
@@ -525,31 +526,28 @@ private struct HabitRow: View {
               .foregroundStyle(.orange.opacity(0.6))
               .font(.title3)
           } else {
-            Image(systemName: habit.completedToday == true ? "checkmark.circle.fill" : "circle")
-              .foregroundStyle(habit.completedToday == true ? .green : .secondary)
+            Image(systemName: isCompleted ? "checkmark.circle.fill" : "circle")
+              .foregroundStyle(isCompleted ? .green : .secondary)
               .font(.title3)
               .scaleEffect(checkScale)
           }
           VStack(alignment: .leading) {
-            Text(habit.title ?? habit.habitId)
+            Text(habit.displayTitle)
               .font(.subheadline)
-              .strikethrough(habit.completedToday == true, color: .secondary)
+              .strikethrough(isCompleted, color: .secondary)
             if isSkipped {
               Text("Rest day — and that's OK")
                 .font(.caption)
                 .foregroundStyle(.orange.opacity(0.7))
-            } else if let desc = habit.description {
-              Text(desc)
+            } else if let intention = habit.implementationIntention?.summary {
+              Text(intention)
                 .font(.caption)
                 .foregroundStyle(.secondary)
             }
           }
           Spacer()
-          if let progress = habit.progress,
-            let current = progress.current,
-            let target = progress.target
-          {
-            Text("\(current)/\(target)")
+          if let progressText = habit.progress?.displayText {
+            Text(progressText)
               .font(.caption2)
               .foregroundStyle(.tertiary)
           }
@@ -571,8 +569,8 @@ private struct HabitRow: View {
       }
     }
     .frame(minHeight: YamadaTheme.minTouchTarget)
-    .onChange(of: habit.completedToday) {
-      if habit.completedToday == true {
+    .onChange(of: habit.resolvedCompletedToday) { _, isNowCompleted in
+      if isNowCompleted {
         HapticManager.subtleNod()
         if !reduceMotion {
           withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) {

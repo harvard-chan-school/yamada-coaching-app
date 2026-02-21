@@ -443,3 +443,39 @@
 - 検証:
   - `./scripts/build.sh test --only-testing YamadaCoachAppUITests` pass
   - `make fullstack-verify-fast` pass（contract 34 / fault 4 / live 2 / ui smoke 5）
+
+## 2026-02-21 Memory update (active_habits contract closure + fullstack gate parity)
+- Phase 1の主要残差分だった `active_habits` contract drift を収束。
+- app側:
+  - `ActiveHabitModels.swift` 新設（v3 fields + backward compatible resolver）。
+  - `HomeView` / `HomeViewModel` / `ActiveHabitsViewModel` を resolver (`resolvedStatus`, `resolvedCompletedToday`) 基準へ統一。
+  - `MockDataProvider` を v3 payload 形へ更新。
+- backend側:
+  - `tests/test_uiux_state.py` に `active_habits` shape test と `progress.completed_today is bool` test を追加。
+- fullstack gate統一:
+  - `scripts/fullstack_backend_contract_tests.txt` を追加し backend contract対象を単一manifest化。
+  - `fullstack-verify.sh` / `fullstack-verify-device.sh` の両方で `scripts/phase1_smoke.py` + manifest suite を共通実行。
+- multi-device実行再現性:
+  - `fullstack-verify-device.sh` は複数実機接続時に deterministic auto-pick + pin hint (`DEVICE_TARGET_UDID`) を出す挙動へ更新。
+- 再検証:
+  - app `./scripts/lint.sh` pass
+  - app `FULLSTACK_STATEFUL=0 ./scripts/fullstack-verify.sh` success（contract 39 / fault 4 / live 2 / UI smoke 5）
+  - backend `./.venv/bin/python scripts/phase1_smoke.py` pass
+  - backend `./.venv/bin/python -m pytest -q tests/test_uiux_state.py` pass
+- governance:
+  - `AGENTS.md == CLAUDE.md` は app/backend 両repoで一致確認済み。
+
+## 2026-02-21 Memory update (device no-skip execution root fix)
+- 実機ロック解除後の no-skip 実行で、UI Automationは通る一方 Live API が `No network route` で失敗する事象を再現。
+- 根本原因:
+  - `scripts/fullstack-verify-device.sh` が `en0/en1` 固定で host を選び、実機側の到達経路と一致しないケースがあった。
+- 恒久対処:
+  - `detect_host_for_device` を active IPv4候補ベースへ変更し、`169.254.*`（USB link-local）を優先選択する実装に更新。
+- 再検証（手動 host override なし）:
+  - `XCODE_DEVICE_DESTINATION='platform=iOS,id=00008110-000610392121A01E' DEVICE_E2E_RUN_CONTRACT=0 DEVICE_E2E_ENFORCE_UI_AUTOMATION=1 DEVICE_E2E_PRIME_NOTIFICATION_PERMISSION=1 DEVICE_E2E_RUN_UI_SMOKE=1 ./scripts/fullstack-verify-device.sh`
+  - 結果: priming 1 pass / UI smoke 4 pass / live API 2 pass / APNs device 1 pass（all skipped=0）。
+  - artifact: `.fullstack_tmp.device.2Gq5Yy/artifacts`
+- 完全モード再検証（contract込み）:
+  - `XCODE_DEVICE_DESTINATION='platform=iOS,id=00008110-000610392121A01E' DEVICE_E2E_RUN_CONTRACT=1 DEVICE_E2E_ENFORCE_UI_AUTOMATION=1 DEVICE_E2E_PRIME_NOTIFICATION_PERMISSION=1 DEVICE_E2E_RUN_UI_SMOKE=1 ./scripts/fullstack-verify-device.sh`
+  - 結果: backend contract 39 pass + priming 1 pass + UI smoke 4 pass + live API 2 pass + APNs device 1 pass（all skipped=0）。
+  - artifact: `.fullstack_tmp.device.BpkXJR/artifacts`

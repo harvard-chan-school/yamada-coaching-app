@@ -24,6 +24,7 @@
 		1C9D9AAA21F5AA0106796A7F /* LiveActivityWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 603F8D7A1A51123E9D4D7661 /* LiveActivityWidgets.swift */; };
 		1EA701A1354EEAE5BA2585F1 /* FoodSearchResultsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92DACD7D4DBCFC9ED05CC683 /* FoodSearchResultsView.swift */; };
 		1EFFB8807DFF347E1B9B87CB /* YamadaCoachAppUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACB8D5FE8DFFB5789E990AE2 /* YamadaCoachAppUITests.swift */; };
+		20C9134299033CBA24BFF490 /* ActiveHabitModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BEBC355C5A1A450359D0073 /* ActiveHabitModels.swift */; };
 		21416EBA3D256C3C9425AB0F /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA9238D32705DCF51C59C53F /* APIClient.swift */; };
 		231ACCF9CCA3E1987B3AF4C7 /* MockDataProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBC26EEA0DC09ACF3693901E /* MockDataProvider.swift */; };
 		24BC43EEC3DDA8B11A084D8A /* HomeViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28501B7B37452D6679A70481 /* HomeViewModelTests.swift */; };
@@ -41,6 +42,7 @@
 		37607123AA6B36FC42351E0D /* NotificationSettingsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFBEC723BAF9AD923CBEE337 /* NotificationSettingsViewModel.swift */; };
 		3A57936DFB440FB55870F9EF /* TypingIndicatorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44166C160E4E37F182F00EF5 /* TypingIndicatorView.swift */; };
 		3B9F702A62EE5518F6911256 /* JourneyViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63DD785A7C00966E873C722F /* JourneyViewModel.swift */; };
+		3F2A9207E1B0AFE467C7B302 /* MealTimeSlotDetectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49FC5FBC58A1D553F176A48B /* MealTimeSlotDetectionTests.swift */; };
 		41A369B2ADD1A9654FDEB483 /* EventLoggerConvenienceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 957FBED23FE550EDFAFA70E3 /* EventLoggerConvenienceTests.swift */; };
 		464447B076276FD4E9E2D96B /* ChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC0513116A7C04F3688DDDFD /* ChatView.swift */; };
 		493C5DD8C53B42B921FD77C8 /* EventLogger+Lifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = C517659A1C1FCEFFA0B5CDB8 /* EventLogger+Lifecycle.swift */; };
@@ -179,6 +181,7 @@
 		43B0F8259325F70DD8B12814 /* AppLifecycleTrackerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLifecycleTrackerTests.swift; sourceTree = "<group>"; };
 		44166C160E4E37F182F00EF5 /* TypingIndicatorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TypingIndicatorView.swift; sourceTree = "<group>"; };
 		45ED29FC73D7AAC5E3E6131C /* SafetyDisclaimerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafetyDisclaimerView.swift; sourceTree = "<group>"; };
+		49FC5FBC58A1D553F176A48B /* MealTimeSlotDetectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealTimeSlotDetectionTests.swift; sourceTree = "<group>"; };
 		4BA978C6E55F1C5E8A76BB9E /* EventLogger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventLogger.swift; sourceTree = "<group>"; };
 		4CF0436CAF635E3733B66135 /* ChatModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatModels.swift; sourceTree = "<group>"; };
 		4D1FFE795188F1F352D29A45 /* AppLifecycleTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLifecycleTracker.swift; sourceTree = "<group>"; };
@@ -227,6 +230,7 @@
 		96658CD346053453A07673BE /* PrivacyDataView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyDataView.swift; sourceTree = "<group>"; };
 		967B7969C8C2CCB77F556FED /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		98409D47BF6F671C7F9CECF2 /* ChatViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatViewModelTests.swift; sourceTree = "<group>"; };
+		9BEBC355C5A1A450359D0073 /* ActiveHabitModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActiveHabitModels.swift; sourceTree = "<group>"; };
 		A1192FC85E3982756C77D658 /* YamadaCoachApp.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = YamadaCoachApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1C61B58D7F01E4D38A1522C /* YamadaCoachApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YamadaCoachApp.swift; sourceTree = "<group>"; };
 		A2007DCBD36194C8146B1C65 /* ProfileEditViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileEditViewModelTests.swift; sourceTree = "<group>"; };
@@ -302,6 +306,7 @@
 			isa = PBXGroup;
 			children = (
 				D4D17BFB38B4401486CA5B4B /* AccountModels.swift */,
+				9BEBC355C5A1A450359D0073 /* ActiveHabitModels.swift */,
 				67DA4EB54F916BC5CFF6958F /* AuthModels.swift */,
 				4CF0436CAF635E3733B66135 /* ChatModels.swift */,
 				6037B18197129C073F59344E /* HomeState.swift */,
@@ -503,6 +508,7 @@
 				A469020028D54085512C9E87 /* JourneyViewModelTests.swift */,
 				83C939850158F5E545E695D2 /* MealAnalysisTests.swift */,
 				07DBE5D6C1F31FB2AC364F2B /* MealLogViewModelTests.swift */,
+				49FC5FBC58A1D553F176A48B /* MealTimeSlotDetectionTests.swift */,
 				8356FAC27484660FB99DA2D1 /* OnboardingViewModelTests.swift */,
 				DC2A8FA89AF07C920AB58930 /* PrivacyDataViewModelTests.swift */,
 				A2007DCBD36194C8146B1C65 /* ProfileEditViewModelTests.swift */,
@@ -919,6 +925,7 @@
 				A437F9FD489A0AD9863FD615 /* JourneyViewModelTests.swift in Sources */,
 				73979EFDE40AA379E4182BA6 /* MealAnalysisTests.swift in Sources */,
 				B8CF077990A009FA31C9E84B /* MealLogViewModelTests.swift in Sources */,
+				3F2A9207E1B0AFE467C7B302 /* MealTimeSlotDetectionTests.swift in Sources */,
 				68D77F2C1B16437859981B10 /* OnboardingViewModelTests.swift in Sources */,
 				C8D3B0B1D36D962C914230C8 /* PrivacyDataViewModelTests.swift in Sources */,
 				15F32A5335033D05190B4FA4 /* ProfileEditViewModelTests.swift in Sources */,
@@ -948,6 +955,7 @@
 				8B4282DCB48E4ED68302FC81 /* APIConfiguration.swift in Sources */,
 				1A2086D86CAB6A7DD8707990 /* APIError.swift in Sources */,
 				9FD25AA0F0BEB900031A7300 /* AccountModels.swift in Sources */,
+				20C9134299033CBA24BFF490 /* ActiveHabitModels.swift in Sources */,
 				79635FCABB0C4269054E7823 /* ActiveHabitsViewModel.swift in Sources */,
 				03F64F38699C1488D8F6547F /* AppLifecycleTracker.swift in Sources */,
 				D75C8D82948D45968C528DA1 /* AppState.swift in Sources */,

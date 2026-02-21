@@ -66,22 +66,6 @@ struct CardAction: Codable, Sendable, Identifiable {
   var id: String { label }
 }
 
-struct ActiveHabit: Codable, Sendable, Identifiable {
-  let habitId: String
-  let title: String?
-  let description: String?
-  let status: String?
-  let completedToday: Bool?
-  let progress: HabitProgress?
-
-  var id: String { habitId }
-}
-
-struct HabitProgress: Codable, Sendable {
-  let current: Int?
-  let target: Int?
-}
-
 struct Bookend: Codable, Sendable {
   let type: String?
   let highlightText: String?

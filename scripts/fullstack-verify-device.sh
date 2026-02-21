@@ -3,7 +3,7 @@
 # scripts/fullstack-verify-device.sh
 # Device-only Stage B (`T179`) verification:
 #   1) boot backend with isolated env/db
-#   2) (optional) run backend push/live contract subset
+#   2) (optional) run backend phase1 smoke + contract suite
 #   3) run iOS device-only APNs/Live Activity E2E tests
 #   4) process APNs outbox and verify delivery path
 #
@@ -31,6 +31,7 @@ set -euo pipefail
 
 APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 BACKEND_DIR="${YAMADA_BACKEND_DIR:-/Users/odasoya/yamada_coaching_backend}"
+CONTRACT_TEST_MANIFEST="${APP_DIR}/scripts/fullstack_backend_contract_tests.txt"
 BACKEND_BIND_HOST="${YAMADA_BACKEND_BIND_HOST:-0.0.0.0}"
 BACKEND_HOST="${YAMADA_BACKEND_HOST:-}"
 BACKEND_PORT="${YAMADA_BACKEND_PORT:-}"
@@ -77,16 +78,69 @@ detect_host_for_device() {
         return
     fi
 
-    local ip
-    for iface in en0 en1; do
-        ip="$(ipconfig getifaddr "$iface" 2>/dev/null || true)"
-        if [ -n "$ip" ]; then
-            echo "$ip"
-            return
-        fi
-    done
+    /usr/bin/python3 - <<'PY'
+import ipaddress
+import re
+import subprocess
+import sys
 
-    echo "127.0.0.1"
+try:
+    ifconfig_output = subprocess.check_output(["ifconfig"], text=True)
+except Exception:
+    print("127.0.0.1")
+    raise SystemExit(0)
+
+blocks = re.split(r"\n(?=\S)", ifconfig_output)
+candidates: list[tuple[int, str, str]] = []
+for block in blocks:
+    lines = [line.rstrip() for line in block.splitlines() if line.strip()]
+    if not lines:
+        continue
+
+    iface = lines[0].split(":", 1)[0]
+    status = "unknown"
+    ipv4_list: list[str] = []
+    for line in lines[1:]:
+        stripped = line.strip()
+        if stripped.startswith("status:"):
+            status = stripped.split(":", 1)[1].strip().lower()
+        elif stripped.startswith("inet "):
+            parts = stripped.split()
+            if len(parts) >= 2:
+                ipv4_list.append(parts[1])
+
+    if status != "active":
+        continue
+
+    for ipv4 in ipv4_list:
+        if ipv4.startswith("127."):
+            continue
+        try:
+            addr = ipaddress.ip_address(ipv4)
+        except ValueError:
+            continue
+        if addr.is_loopback:
+            continue
+
+        # Prefer a USB-like link-local address first because physical-device E2E
+        # often runs over direct USB transport rather than shared Wi-Fi LAN.
+        if ipv4.startswith("169.254."):
+            score = 10
+        elif iface == "en0":
+            score = 20
+        elif addr.is_private:
+            score = 30
+        else:
+            score = 80
+        candidates.append((score, iface, ipv4))
+
+if not candidates:
+    print("127.0.0.1")
+    raise SystemExit(0)
+
+candidates.sort(key=lambda item: item)
+print(candidates[0][2])
+PY
 }
 
 if [ -z "${BACKEND_HOST:-}" ]; then
@@ -128,6 +182,23 @@ parse_bool() {
             exit 1
             ;;
     esac
+}
+
+load_backend_contract_tests() {
+    if [ ! -f "$CONTRACT_TEST_MANIFEST" ]; then
+        echo "error: backend contract test manifest not found: $CONTRACT_TEST_MANIFEST" >&2
+        exit 1
+    fi
+
+    BACKEND_CONTRACT_TESTS=()
+    while IFS= read -r test_path; do
+        BACKEND_CONTRACT_TESTS+=("$test_path")
+    done < <(grep -Ev '^[[:space:]]*(#|$)' "$CONTRACT_TEST_MANIFEST")
+
+    if [ "${#BACKEND_CONTRACT_TESTS[@]}" -eq 0 ]; then
+        echo "error: backend contract test manifest is empty: $CONTRACT_TEST_MANIFEST" >&2
+        exit 1
+    fi
 }
 
 detect_device_destination() {
@@ -176,6 +247,7 @@ for raw in sys.stdin:
 print(json.dumps(devices, ensure_ascii=True, separators=(",", ":")))
 '
     )"
+    DEVICE_INVENTORY_JSON="$(jq -c 'sort_by(.name, .udid)' <<<"$DEVICE_INVENTORY_JSON")"
 
     local device_count
     device_count="$(jq 'length' <<<"$DEVICE_INVENTORY_JSON")"
@@ -198,14 +270,17 @@ print(json.dumps(devices, ensure_ascii=True, separators=(",", ":")))
         return
     fi
 
+    local device_udid
     if [ "${device_count}" -gt 1 ]; then
-        echo "error: multiple physical devices are connected; explicit selection is required for reproducibility." >&2
-        echo "hint: set XCODE_DEVICE_DESTINATION='platform=iOS,id=<UDID>' or DEVICE_TARGET_UDID=<UDID>." >&2
+        device_udid="$(jq -r 'sort_by(.name, .udid) | .[0].udid' <<<"$DEVICE_INVENTORY_JSON")"
+        DEVICE_DESTINATION_SOURCE="auto_deterministic_multi_device"
+        echo "warning: multiple physical devices are connected; auto-selecting deterministic first device (${device_udid})." >&2
+        echo "hint: set DEVICE_TARGET_UDID=${device_udid} to pin the same target explicitly." >&2
         jq -r '.[] | "- \(.name) (\(.udid))"' <<<"$DEVICE_INVENTORY_JSON" >&2
-        exit 1
+        echo "platform=iOS,id=${device_udid}"
+        return
     fi
 
-    local device_udid
     device_udid="$(jq -r '.[0].udid' <<<"$DEVICE_INVENTORY_JSON")"
     DEVICE_DESTINATION_SOURCE="auto_single_device"
     echo "platform=iOS,id=${device_udid}"
@@ -415,14 +490,14 @@ if [ "$wait_status" -ne 0 ]; then
 fi
 
 if [ "$DEVICE_E2E_RUN_CONTRACT" -eq 1 ]; then
-    echo "Running backend push/live contract subset..."
+    echo "Running backend phase1 smoke + contract suite..."
     (
         cd "$BACKEND_DIR"
+        "$BACKEND_PYTHON" scripts/phase1_smoke.py
+        load_backend_contract_tests
         "$BACKEND_PYTHON" -m pytest -q \
             --junitxml "$CONTRACT_JUNIT_XML" \
-            tests/test_push_routes.py \
-            tests/test_live_activity_routes.py \
-            tests/test_widget_route.py
+            "${BACKEND_CONTRACT_TESTS[@]}"
     )
 fi
 

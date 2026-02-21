@@ -45,25 +45,61 @@ import Foundation
             habitId: "H001",
             title: "Drink water with breakfast",
             description: "Start your day hydrated — before coffee",
-            status: "active",
-            completedToday: true,
-            progress: HabitProgress(current: 5, target: 7)
+            status: nil,
+            completedToday: nil,
+            implementationIntention: HabitImplementationIntention(
+              when: "After breakfast",
+              what: "Drink one glass of water",
+              whereField: "Kitchen"
+            ),
+            lifecycleStatus: "active",
+            progress: HabitProgress(
+              current: nil,
+              target: nil,
+              completedToday: true,
+              streakDays: 5,
+              consistencyRate7d: 0.87
+            )
           ),
           ActiveHabit(
             habitId: "H002",
             title: "Add one vegetable to lunch",
             description: "Any vegetable counts — even a side salad",
-            status: "active",
-            completedToday: false,
-            progress: HabitProgress(current: 3, target: 7)
+            status: nil,
+            completedToday: nil,
+            implementationIntention: HabitImplementationIntention(
+              when: "At lunch",
+              what: "Add one vegetable",
+              whereField: "Work cafeteria"
+            ),
+            lifecycleStatus: "active",
+            progress: HabitProgress(
+              current: nil,
+              target: nil,
+              completedToday: false,
+              streakDays: 3,
+              consistencyRate7d: 0.57
+            )
           ),
           ActiveHabit(
             habitId: "H003",
             title: "10-minute walk after dinner",
             description: "A gentle walk to aid digestion",
-            status: "active",
-            completedToday: false,
-            progress: HabitProgress(current: 4, target: 7)
+            status: nil,
+            completedToday: nil,
+            implementationIntention: HabitImplementationIntention(
+              when: "After dinner",
+              what: "Take a 10-minute walk",
+              whereField: "Neighborhood"
+            ),
+            lifecycleStatus: "active",
+            progress: HabitProgress(
+              current: nil,
+              target: nil,
+              completedToday: false,
+              streakDays: 4,
+              consistencyRate7d: 0.71
+            )
           )
         ],
         bookend: Bookend(
@@ -386,13 +422,43 @@ import Foundation
         activeHabits: [
           ActiveHabit(
             habitId: "H001", title: "Drink water with breakfast", description: nil,
-            status: "active", completedToday: true, progress: HabitProgress(current: 6, target: 7)),
+            status: nil,
+            completedToday: nil,
+            implementationIntention: nil,
+            lifecycleStatus: "active",
+            progress: HabitProgress(
+              current: nil,
+              target: nil,
+              completedToday: true,
+              streakDays: 6,
+              consistencyRate7d: 0.86
+            )),
           ActiveHabit(
             habitId: "H002", title: "Add one vegetable to lunch", description: nil,
-            status: "active", completedToday: true, progress: HabitProgress(current: 4, target: 7)),
+            status: nil,
+            completedToday: nil,
+            implementationIntention: nil,
+            lifecycleStatus: "active",
+            progress: HabitProgress(
+              current: nil,
+              target: nil,
+              completedToday: true,
+              streakDays: 4,
+              consistencyRate7d: 0.57
+            )),
           ActiveHabit(
             habitId: "H003", title: "10-minute walk after dinner", description: nil,
-            status: "active", completedToday: false, progress: HabitProgress(current: 4, target: 7))
+            status: nil,
+            completedToday: nil,
+            implementationIntention: nil,
+            lifecycleStatus: "active",
+            progress: HabitProgress(
+              current: nil,
+              target: nil,
+              completedToday: false,
+              streakDays: 4,
+              consistencyRate7d: 0.57
+            ))
         ],
         bookend: Bookend(
           type: "evening",

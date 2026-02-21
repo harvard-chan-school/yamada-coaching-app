@@ -1197,3 +1197,69 @@ P3 (T149-T161) — 将来対応
   - iOS fault profile: passed=4 failed=0 skipped=0
   - iOS live integration: passed=2 failed=0 skipped=0
   - iOS UI smoke: passed=5 failed=0 skipped=0
+
+## 2026-02-21 Phase 1 contract alignment closure（active_habits + fullstack gate parity）
+
+### Scope
+- `/state/home.active_habits` の v3 contract（`implementation_intention`, `lifecycle_status`, `progress.completed_today`）と iOS 表示/更新ロジックの不整合を解消。
+- simulator/device の fullstack gate で backend contract 対象差分が発生しないよう、manifest + smoke の単一ソース化を実施。
+
+### Delivered
+- frontend model alignment:
+  - `YamadaCoachApp/Core/Models/ActiveHabitModels.swift` を新設し、v3 field + backward compatible resolver（`resolvedStatus`, `resolvedCompletedToday`）を導入。
+  - `HomeView`, `HomeViewModel`, `ActiveHabitsViewModel`, `MockDataProvider` を resolver 基準へ統一。
+- backend contract guard:
+  - `tests/test_uiux_state.py` に `active_habits` shape / `completed_today` bool 保証テストを追加。
+- fullstack gate parity:
+  - `scripts/fullstack_backend_contract_tests.txt` を追加し、backend contract suite の単一 manifest 化。
+  - `scripts/fullstack-verify.sh` / `scripts/fullstack-verify-device.sh` を更新し、
+    - `scripts/phase1_smoke.py`
+    - manifest 記載 contract tests
+    を共通実行する構成へ統一。
+  - `scripts/fullstack-verify-device.sh` は複数端末時に deterministic auto-pick + 明示 pin ヒント表示へ変更。
+- docs sync:
+  - app/backend `.github/required-checks.md` に fast/device lane の共通 gate（phase1 smoke + manifest）を追記。
+
+### Verification
+- app:
+  - `./scripts/lint.sh` -> pass
+  - `bash -n scripts/fullstack-verify.sh scripts/fullstack-verify-device.sh` -> pass
+  - `shellcheck -S warning scripts/fullstack-verify.sh scripts/fullstack-verify-device.sh` -> pass
+  - `FULLSTACK_STATEFUL=0 ./scripts/fullstack-verify.sh` -> success
+    - backend contract: `39 passed`
+    - iOS fault profiles: `4 passed`
+    - iOS live integration: `2 passed`
+    - iOS UI smoke: `5 passed`
+- backend:
+  - `./.venv/bin/python scripts/phase1_smoke.py` -> pass
+  - `./.venv/bin/python -m pytest -q tests/test_uiux_state.py` -> pass
+- governance:
+  - `AGENTS.md == CLAUDE.md` は app/backend 両repoで一致確認済み。
+
+## 2026-02-21 Device E2E root fix（no-skip 実行での到達経路安定化）
+
+### Scope
+- 実機ロック解除後の `fullstack-verify-device.sh` で、UI Automationは通るが Live API が `No network route` で落ちる問題を根本修正。
+- 目的は「スキップなし実行」の再現性確保（priming/ui smoke/live api/apns を全部 fail-fast で通す）。
+
+### Delivered
+- `scripts/fullstack-verify-device.sh` の `detect_host_for_device` を改修。
+  - 旧: `en0/en1` 固定優先でホストIPを選択。
+  - 新: `ifconfig` から active IPv4 を列挙し、`169.254.*` (USB link-local想定) を最優先、その後 `en0` / private network を選択。
+- 結果として、手動 `YAMADA_BACKEND_HOST` 指定なしでも実機環境で `http://169.254.33.3:<port>` を自動選択可能にした。
+
+### Verification
+- `shellcheck -S warning scripts/fullstack-verify-device.sh` -> pass
+- `XCODE_DEVICE_DESTINATION='platform=iOS,id=00008110-000610392121A01E' DEVICE_E2E_RUN_CONTRACT=0 DEVICE_E2E_ENFORCE_UI_AUTOMATION=1 DEVICE_E2E_PRIME_NOTIFICATION_PERMISSION=1 DEVICE_E2E_RUN_UI_SMOKE=1 ./scripts/fullstack-verify-device.sh` -> success
+  - notification priming: passed=1 failed=0 skipped=0
+  - device UI smoke: passed=4 failed=0 skipped=0
+  - device live API integration: passed=2 failed=0 skipped=0
+  - device APNs/Live Activity E2E: passed=1 failed=0 skipped=0
+  - retained artifacts: `.fullstack_tmp.device.2Gq5Yy/artifacts`
+- `XCODE_DEVICE_DESTINATION='platform=iOS,id=00008110-000610392121A01E' DEVICE_E2E_RUN_CONTRACT=1 DEVICE_E2E_ENFORCE_UI_AUTOMATION=1 DEVICE_E2E_PRIME_NOTIFICATION_PERMISSION=1 DEVICE_E2E_RUN_UI_SMOKE=1 ./scripts/fullstack-verify-device.sh` -> success
+  - backend phase1 smoke + contract: `39 passed`
+  - notification priming: passed=1 failed=0 skipped=0
+  - device UI smoke: passed=4 failed=0 skipped=0
+  - device live API integration: passed=2 failed=0 skipped=0
+  - device APNs/Live Activity E2E: passed=1 failed=0 skipped=0
+  - retained artifacts: `.fullstack_tmp.device.BpkXJR/artifacts`

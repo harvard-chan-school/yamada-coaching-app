@@ -3,7 +3,7 @@
 # scripts/fullstack-verify.sh
 # End-to-end fullstack verification:
 #   1) boot backend with isolated env/db
-#   2) run backend API contract tests
+#   2) run backend phase1 smoke + API contract tests
 #   3) (optional) run backend stateful fuzz tests
 #   4) run iOS live integration tests (APIClient -> real backend)
 #
@@ -28,6 +28,7 @@ set -euo pipefail
 
 APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 BACKEND_DIR="${YAMADA_BACKEND_DIR:-/Users/odasoya/yamada_coaching_backend}"
+CONTRACT_TEST_MANIFEST="${APP_DIR}/scripts/fullstack_backend_contract_tests.txt"
 BACKEND_HOST="${YAMADA_BACKEND_HOST:-127.0.0.1}"
 BACKEND_PORT="${YAMADA_BACKEND_PORT:-}"
 BACKEND_URL=""
@@ -349,6 +350,23 @@ assert_xcresult_quality() {
     fi
 }
 
+load_backend_contract_tests() {
+    if [ ! -f "$CONTRACT_TEST_MANIFEST" ]; then
+        echo "error: backend contract test manifest not found: $CONTRACT_TEST_MANIFEST" >&2
+        exit 1
+    fi
+
+    BACKEND_CONTRACT_TESTS=()
+    while IFS= read -r test_path; do
+        BACKEND_CONTRACT_TESTS+=("$test_path")
+    done < <(grep -Ev '^[[:space:]]*(#|$)' "$CONTRACT_TEST_MANIFEST")
+
+    if [ "${#BACKEND_CONTRACT_TESTS[@]}" -eq 0 ]; then
+        echo "error: backend contract test manifest is empty: $CONTRACT_TEST_MANIFEST" >&2
+        exit 1
+    fi
+}
+
 AUTH_SECRET="${YAMADA_TEST_AUTH_SECRET:-fullstack-auth-secret-2026}"
 TEST_USER_ID="${YAMADA_TEST_USER_ID:-ios_fullstack}"
 FULLSTACK_ITERATIONS="${FULLSTACK_ITERATIONS:-1}"
@@ -584,23 +602,12 @@ fi
 echo "Backend healthy. Running backend contract tests..."
 (
     cd "$BACKEND_DIR"
+    echo "Running backend phase1 smoke..."
+    "$BACKEND_PYTHON" scripts/phase1_smoke.py
+    load_backend_contract_tests
     "$BACKEND_PYTHON" -m pytest -q \
         --junitxml "$CONTRACT_JUNIT_XML" \
-        tests/test_frontend_openapi_contract.py \
-        tests/test_openapi_breaking.py \
-        tests/test_pairwise_matrix.py \
-        tests/test_security_coverage_ledger.py \
-        tests/test_migration_compatibility.py \
-        tests/test_account_profile.py \
-        tests/test_account_voice_settings.py \
-        tests/test_memory_routes.py \
-        tests/test_nutrition_confirm.py \
-        tests/test_nutrition_recognize.py \
-        tests/test_feedback_route.py \
-        tests/test_push_routes.py \
-        tests/test_live_activity_routes.py \
-        tests/test_onboarding_routes.py \
-        tests/test_widget_route.py
+        "${BACKEND_CONTRACT_TESTS[@]}"
 )
 
 if [ "$FULLSTACK_STATEFUL_ENABLED" -eq 1 ]; then

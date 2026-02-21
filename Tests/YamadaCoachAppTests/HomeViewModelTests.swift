@@ -289,9 +289,18 @@ final class HomeViewModelTests: XCTestCase {
           "active_habits": [
               {
                   "habit_id": "H1",
-                  "title": "Drink water",
-                  "completed_today": true,
-                  "progress": {"current": 5, "target": 7}
+                  "description": "Drink water",
+                  "implementation_intention": {
+                    "when": "After breakfast",
+                    "what": "Drink one glass of water",
+                    "where": "Kitchen"
+                  },
+                  "lifecycle_status": "active",
+                  "progress": {
+                    "completed_today": true,
+                    "streak_days": 5,
+                    "consistency_rate_7d": 0.71
+                  }
               }
           ]
       }
@@ -306,8 +315,9 @@ final class HomeViewModelTests: XCTestCase {
     XCTAssertEqual(state.trustStage, "building")
     XCTAssertEqual(state.greeting?.text, "Hello!")
     XCTAssertEqual(state.activeHabits?.count, 1)
-    XCTAssertEqual(state.activeHabits?.first?.completedToday, true)
-    XCTAssertEqual(state.activeHabits?.first?.progress?.current, 5)
+    XCTAssertEqual(state.activeHabits?.first?.displayTitle, "Drink water")
+    XCTAssertTrue(state.activeHabits?.first?.resolvedCompletedToday == true)
+    XCTAssertEqual(state.activeHabits?.first?.progress?.streakDays, 5)
   }
 
   func testHomeStateMinimalDecoding() throws {

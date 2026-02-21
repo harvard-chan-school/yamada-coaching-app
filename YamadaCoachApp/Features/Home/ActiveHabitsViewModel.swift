@@ -35,7 +35,7 @@ final class ActiveHabitsViewModel {
     guard !completingHabitIds.contains(habitId) else { return }
 
     let original = habits[index]
-    let wasCompleted = original.completedToday ?? false
+    let wasCompleted = original.resolvedCompletedToday
     let newCompleted = !wasCompleted
 
     // Optimistic update
@@ -51,12 +51,12 @@ final class ActiveHabitsViewModel {
 
     // Trigger Celebration Tier 1: Subtle Nod (§4.4)
     if newCompleted {
-      let completedCount = habits.filter { $0.completedToday == true }.count
+      let completedCount = habits.filter { $0.resolvedCompletedToday }.count
       let totalCount = habits.count
       if completedCount == totalCount {
         celebrationMessage = "All habits done today! \(completedCount)/\(totalCount)"
       } else {
-        celebrationMessage = "\(original.title ?? "Habit") — done!"
+        celebrationMessage = "\(original.displayTitle) — done!"
       }
       HapticManager.subtleNod()
       appState.eventLogger.logCelebrationView(
@@ -109,18 +109,18 @@ final class ActiveHabitsViewModel {
   /// Percentage of habits completed today (0.0–1.0).
   var completionRate: Double {
     guard !habits.isEmpty else { return 0 }
-    let completed = habits.filter { $0.completedToday == true }.count
+    let completed = habits.filter { $0.resolvedCompletedToday }.count
     return Double(completed) / Double(habits.count)
   }
 
   /// Number of habits completed today.
   var completedCount: Int {
-    habits.filter { $0.completedToday == true }.count
+    habits.filter { $0.resolvedCompletedToday }.count
   }
 
   /// Number of habits skipped today.
   var skippedCount: Int {
-    habits.filter { $0.status == "skipped" }.count
+    habits.filter { $0.resolvedStatus == "skipped" }.count
   }
 
   // MARK: - Compassionate Streak (§7.4)
@@ -141,8 +141,8 @@ final class ActiveHabitsViewModel {
     guard !completingHabitIds.contains(habitId) else { return }
 
     let original = habits[index]
-    guard original.completedToday != true else { return }
-    guard original.status != "skipped" else { return }
+    guard !original.resolvedCompletedToday else { return }
+    guard original.resolvedStatus != "skipped" else { return }
 
     // Optimistic update
     completingHabitIds.insert(habitId)
@@ -195,24 +195,38 @@ final class ActiveHabitsViewModel {
 extension ActiveHabit {
   /// Returns a copy with a new completedToday value.
   func withCompletedToday(_ completed: Bool) -> ActiveHabit {
-    ActiveHabit(
+    let updatedProgress =
+      (progress
+      ?? HabitProgress(
+        current: nil,
+        target: nil,
+        completedToday: nil,
+        streakDays: nil,
+        consistencyRate7d: nil
+      )).withCompletedToday(completed)
+
+    return ActiveHabit(
       habitId: habitId,
       title: title,
       description: description,
       status: status,
       completedToday: completed,
-      progress: progress
+      implementationIntention: implementationIntention,
+      lifecycleStatus: lifecycleStatus,
+      progress: updatedProgress
     )
   }
 
   /// Returns a copy with a new status value.
   func withStatus(_ newStatus: String) -> ActiveHabit {
-    ActiveHabit(
+    return ActiveHabit(
       habitId: habitId,
       title: title,
       description: description,
       status: newStatus,
       completedToday: completedToday,
+      implementationIntention: implementationIntention,
+      lifecycleStatus: newStatus,
       progress: progress
     )
   }
